@@ -1,0 +1,172 @@
+[
+  {
+    "Titel": "Wie funktionieren Stopp und Pause beim Maschinenlauf?",
+    "Stichworte": "maschine automatik stopp stop pause fortsetzen weiter anhalten rueckfahrt z ueberfahrt startpunkt spindel restweg",
+    "Antwort": "Stopp hält die laufende Fahrt an. Nach bestätigter Halteposition fährt Z auf Überfahrhöhe, die Spindel wird ausgeschaltet und XY kehrt zum roten Startpunkt zurück. Ein weiterer Stopp hält auch diese Rückfahrt an.\n\nPause hält nur die Bewegung an. Die Spindel bleibt in ihrem bisherigen Zustand; Position und Restweg werden gemerkt. Drücke dieselbe Pause-Taste erneut, um den unterbrochenen Abschnitt und die weitere Bahn fortzusetzen. Die Z-Höhe bleibt während der Pause unverändert.\n\nFür das Halten der Motortreiber auch bei längerer Pause muss die angepasste Firmware geladen sein. Die blaue Bildschirmvorschau bewegt weiterhin keine Maschine."
+  },
+  {
+    "Titel": "Wie funktioniert diese kostenlose Hilfe?",
+    "Stichworte": "hilfe fragen antworten kostenlos offline internet codex ki assistent anleitung bedienung",
+    "Antwort": "Gib deine Frage oder ein Stichwort ein und drücke Enter oder Suchen. Links erscheinen passende Themen, rechts die hinterlegte Erklärung. Alle Themen zeigt den gesamten Inhalt.\n\nDie Antworten beruhen auf den mit Dieter Bork besprochenen CNC26-Bedienfällen. Diese Suche funktioniert ohne Internet, Anmeldung und laufende Kosten. Sie erzeugt keine KI-Antworten und liest die aktuelle Zeichnung nicht selbstständig aus.\n\nBei unbekannten Fragen wird keine Antwort erfunden. Die Sammlung kann um weitere geprüfte Bedienfälle ergänzt werden."
+  },
+  {
+    "Titel": "Wie ändere ich die Fräsfolge?",
+    "Stichworte": "fraesfolge reihenfolge frasfolge fraesreihenfolge nummer tauschen ziehen umsortieren platz",
+    "Antwort": "Klicke unten auf Fräsfolge. Halte LM auf einer Nummer, ziehe sie auf die gewünschte andere Nummer und lasse los. Quelle ist magenta, Ziel orange.\n\nInnerhalb einer Gruppe tauscht dies einzelne Konturen. Zwischen verschiedenen Gruppen werden ganze Werkstücke getauscht. Auch die Gruppenschilder Gr. 1 und Gr. 2 sind ziehbar.\n\nJede gültige Änderung wird sofort wirksam und bei einem benannten Werkstück still gespeichert. Fertig oder Escape beendet nur den Modus."
+  },
+  {
+    "Titel": "Warum wird mein Tausch in der Fräsfolge angepasst?",
+    "Stichworte": "fraesfolge tauschen abgewiesen angenommen blockiert innen aussen kreis innenteil acht zwoelf abhaengig angepasst nachgeordnet",
+    "Antwort": "Eine Innenkontur muss vor ihrer umschließenden Außenkontur gefräst werden. Sonst könnte das ausgeschnittene Teil seine Befestigung verlieren, bevor die Innenbearbeitung fertig ist.\n\nBeispiel: Der Tausch 8 mit 12 zieht ein anderes Innenteil vor. Dabei würde der bisherige Innenkreis hinter seinen Außenkreis 9 geraten. CNC26 übernimmt den Wunsch und ordnet die abhängige Außenkontur automatisch hinter ihrem Innenkreis ein.\n\nDie Nummern können sich deshalb zusätzlich verändern. Die Statusleiste meldet, dass Innen-vor-Außen berücksichtigt wurde."
+  },
+  {
+    "Titel": "Warum fährt die Vorschau zwischen zwei Platten hin und her?",
+    "Stichworte": "fahrweg fahrwege platte platten pendeln hin her umweg werkstueckweise springen automatik",
+    "Antwort": "Eine ältere oder manuell gespeicherte Fräsfolge kann zwischen den Platten wechseln. Gruppen werden zwar erkannt, eine gespeicherte manuelle Folge wird aber nicht ungefragt ersetzt.\n\nÖffne Fräsfolge und drücke Automatisch: innen zuerst. Die neue Automatik bearbeitet jede Werkstückgruppe vollständig, innerhalb der Gruppe die Außenumrandung zuletzt.\n\nDu kannst auch Gr. 1 auf Gr. 2 oder eine Konturennummer auf eine Nummer der anderen Gruppe ziehen. Dadurch werden die betreffenden Gruppen als zusammenhängende Blöcke getauscht."
+  },
+  {
+    "Titel": "Wann wird ein Werkstück automatisch gruppiert?",
+    "Stichworte": "gruppe gruppen gruppieren automatisch erkennen werkstueck umrandung platte rahmen",
+    "Antwort": "Bei der Konturerkennung bildet eine äußerste geschlossene Umrandung mit den darin liegenden Konturen eine Werkstückgruppe. Zwei getrennte Außenrechtecke ergeben üblicherweise zwei Gruppen.\n\nIn Bearbeiten und Fräsfolge zeigen gestrichelte Rahmen und Schilder wie Gr. 1 die Zugehörigkeit. Konturen ohne gemeinsame geschlossene Umrandung können nach Auswahl manuell gruppiert werden."
+  },
+  {
+    "Titel": "Wie gruppiere ich Konturen oder löse eine Gruppe auf?",
+    "Stichworte": "gruppe aufloesen vereinzeln einzeln trennen gruppieren auswahl markieren",
+    "Antwort": "Schalte Bearbeiten ein und beende ein aktives Zeichenwerkzeug mit Escape. Markiere Konturen per Auswahlrahmen und drücke Gruppieren.\n\nZum Vereinzeln eine Gruppe markieren und Gruppe auflösen drücken. Danach die gewünschte Einzelkontur erneut anklicken. Geometrie und Haltestege bleiben erhalten.\n\nDie Entscheidung zum Auflösen wird im Werkstück gespeichert; diese Konturen werden beim nächsten Laden nicht automatisch wieder zusammengefasst. Erneutes manuelles Gruppieren bleibt möglich."
+  },
+  {
+    "Titel": "Wie markiere und verschiebe ich mehrere Konturen?",
+    "Stichworte": "auswahl markieren auswahlrahmen fenster mehrere konturen verschieben bewegen ziehen lm",
+    "Antwort": "Schalte Bearbeiten ein, ohne aktives Zeichenwerkzeug. Halte LM auf einer freien Fläche und ziehe einen Auswahlrahmen. Vollständig eingeschlossene Konturen werden markiert.\n\nMitglieder einer Werkstückgruppe werden gemeinsam markiert. Soll nur eine Kontur bearbeitet werden, löse die Gruppe vorher auf.\n\nZiehe anschließend eine markierte Kontur mit LM. Die gesamte Auswahl bewegt sich, Form und Abstände bleiben erhalten. Beim Verschieben gilt die eingestellte Rasterrastung."
+  },
+  {
+    "Titel": "Wie kopiere ich Teile für mehrere Ausschnitte?",
+    "Stichworte": "kopieren kopie vervielfachen duplizieren mehrere blech strg c",
+    "Antwort": "Unter Bearbeiten die Konturen oder eine Gruppe markieren. Zum Verschieben direkt Strg+V drücken, die Auswahl mit der Maus bewegen und per Linksklick absetzen. Für eine Kopie zuerst Strg+C oder Kopieren drücken, danach Strg+V oder Einfügen. Escape bricht die Platzierung ab.\n\nDie Maus bestimmt die linke untere Ecke der Kopie. Rasterrastung gilt, mit Strg kann frei positioniert werden. Mehrfaches Strg+V erzeugt weitere Kopien, auch nach Löschen der ursprünglichen Auswahl. Alternativ bleibt Kopieren und anschließendes Ziehen der Auswahl möglich.\n\nHaltestege, Gruppen und Bearbeitungsseiten werden mitkopiert. Arbeitsbereich und Geometrie werden geprüft. Strg+Z entfernt eine eingefügte Kopie samt Zusatzdaten wieder."
+  },
+  {
+    "Titel": "Wie verschiebe ich die Ansicht mit der Hand?",
+    "Stichworte": "ansicht verschieben hand strg lm mm mittlere maustaste bild pan seitlich",
+    "Antwort": "Halte Strg und LM und ziehe die Ansicht. Die Hand erscheint sofort. Alternativ MM (mittlere Maustaste/gedrücktes Mausrad) halten und ziehen. Loslassen beendet die Verschiebung.\n\nAusnahme: Strg+LM direkt auf einer bereits markierten Kontur im Auswahlmodus verschiebt die Kontur ohne Rasterrastung. Auf freier Fläche verschiebt es die Ansicht.\n\nDie frühere Zwei-Sekunden-LM-Funktion wurde entfernt."
+  },
+  {
+    "Titel": "Wie vergrößere ich die Zeichnung und zeige wieder alles?",
+    "Stichworte": "zoom vergroessern verkleinern mausrad scrollrad gesamtansicht einpassen alles",
+    "Antwort": "Drehe das Mausrad über der Zeichnung zum Vergrößern oder Verkleinern. Der Punkt unter der Maus bleibt beim Zoom erhalten.\n\nGesamtansicht in der unteren Bedienleiste zeigt den vollständigen Arbeitsbereich. Bei Bedarf kannst du die Ansicht mit Strg+LM oder MM verschieben. Die Millimeterkoordinaten ändern sich durch Zoom und Ansichtverschiebung nicht."
+  },
+  {
+    "Titel": "Wie ändere ich Richtung und Schrittweite des Scrollrads?",
+    "Stichworte": "scrollrad mausrad zoom schrittweite richtung umkehren negativ minus techniker",
+    "Antwort": "Einstellungen → Darstellung → Zoom-Schrittweite. +3 entspricht der ursprünglichen Richtung, −3 kehrt die Richtung um. Ein größerer Betrag bewirkt eine stärkere Änderung pro Rastung. 0 schaltet den Mausradzoom aus.\n\nZulässig sind Werte von −12 bis +12. Einstellungen → Speichern sichert die Vorgabe dauerhaft."
+  },
+  {
+    "Titel": "Wie ändere ich Raster und Rastweite mit F5?",
+    "Stichworte": "raster rastung rasten einrasten f5 millimeter schrittweite abstand frei strg",
+    "Antwort": "Drücke im laufenden CNC26 F5. Der bisherige Zahlenwert ist sofort vollständig markiert und kann direkt überschrieben werden. Gib die Raster- und Rastweite in mm ein und bestätige mit Enter oder OK. Zulässig: 0,1 bis 1000 mm.\n\nBeim Verschieben rastet die linke untere Ecke der gesamten Auswahl auf dieses absolute Raster ein. Form und Abstände der Konturen bleiben erhalten. Solange Strg gedrückt ist, wird frei verschoben.\n\nDie aktuelle Rastweite steht dauerhaft in der Statusleiste. Der Knopf Raster schaltet nur die sichtbaren Linien aus/ein; die Rastung bleibt aktiv. Rasterweite und Rasteranzeige werden bei Änderung automatisch in Grundeinstellungen.json gespeichert. Nach Neustart gilt die zuletzt gesicherte Vorgabe. Schreibfehler werden gemeldet."
+  },
+  {
+    "Titel": "Wie setze ich einen Haltesteg?",
+    "Stichworte": "haltesteg steg halter fraesunterbrechung unterbrechen stehenlassen material abbrechen",
+    "Antwort": "Schalte Bearbeiten ein und wähle unten Haltesteg. Klicke mit LM auf die gewünschte Konturstelle. Eine grüne, weiß gefüllte Markierung zeigt den Steg. Mehrere Stege pro Kontur sind möglich.\n\nDie Breite kommt aus Einstellungen → Werkzeug. Neue Stege übernehmen die aktuelle Vorgabe, bestehende behalten ihre gespeicherte Breite. Escape beendet das Setzen.\n\nStege werden als Zusatzdaten gespeichert; die Sollkontur bleibt vollständig. Die Vorschau stellt die Unterbrechung als Überfahrt dar. Tatsächliche Z-Befehle sind noch nicht implementiert."
+  },
+  {
+    "Titel": "Wie entferne ich einen Haltesteg?",
+    "Stichworte": "haltesteg entfernen loeschen rm rechtsklick menue blau markierung",
+    "Antwort": "1. Bearbeiten einschalten.\n2. RM direkt auf die grüne Stegmarkierung drücken.\n3. Im geöffneten Menü Haltesteg entfernen mit LM anklicken.\n\nDer Menüeintrag wird blau, wenn die Maus darübersteht. Ein zweiter RM-Klick ist nicht nötig. Falls die Bedienung nicht reagiert, prüfe zuerst, ob Bearbeiten aktiv ist und ob du die Markierung triffst."
+  },
+  {
+    "Titel": "Wie bestimme ich die Breite einer Fräsunterbrechung?",
+    "Stichworte": "haltesteg breite fraesunterbrechung halber durchmesser ganz frei werkzeug steg",
+    "Antwort": "Unter Einstellungen → Werkzeug → Fräsunterbrechung stehen ½ Fräserdurchmesser, 1 × Fräserdurchmesser und Frei wählbar zur Verfügung. Für Frei wählbar gibt es die mm-Eingabe. Die wirksame Vorgabe wird angezeigt.\n\nDie Überfahrt wird zusätzlich um den Fräserdurchmesser verlängert, damit Material für den Steg stehen bleibt. An Kurven und Ecken ist die verbleibende Form geometrieabhängig. Einstellungen → Speichern sichert die Vorgabe."
+  },
+  {
+    "Titel": "Wie verlasse ich den Bearbeitungsmodus?",
+    "Stichworte": "bearbeiten modus verlassen beenden start pause stopp zeichnung escape",
+    "Antwort": "Klicke auf Zeichnung oder auf Start, Pause oder Stopp. Bearbeiten wird automatisch beendet; die gewählte Vorschaufunktion wird danach ausgeführt.\n\nBereits bestätigte Linienpunkte werden übernommen. Unfertige Kreis- und Rechteckentwürfe werden verworfen. Escape beendet ein aktives Zeichenwerkzeug und kehrt zum Auswahlmodus zurück."
+  },
+  {
+    "Titel": "Wie zeichne ich Linie, Kreis oder Rechteck?",
+    "Stichworte": "zeichnen linie kreis rechteck winkel neunzig fuenfundvierzig schraeg entwurf gruen",
+    "Antwort": "Bearbeiten blendet die Zeichenwerkzeuge ein.\n\nLinie: LM setzt Anfang und weitere Eckpunkte. RM wechselt 90°, frei und 45°. Escape übernimmt bestätigte Strecken und beendet den Entwurf.\n\nKreis: Erster LM-Klick setzt die Mitte, Mausabstand bestimmt den Radius, zweiter LM-Klick bestätigt.\n\nRechteck: Zwei gegenüberliegende Ecken mit LM anklicken.\n\nLaufende Entwürfe sind grün; übernommene Sollkonturen erhalten die normale Konturfarbe."
+  },
+  {
+    "Titel": "Wie wähle ich Innenfräsung, Außenfräsung oder Mittig?",
+    "Stichworte": "innenfraesung aussenfraesung mittig radiuskorrektur bearbeitungsseite fraeser durchmesser seitenleiste eigenschaften rechts",
+    "Antwort": "Im Auswahlmodus unter Bearbeiten mit RM auf die Kontur klicken und Innen fräsen, Außen fräsen oder Mittig fräsen wählen. Neue Kreise und Rechtecke erhalten Innen, neue offene Linienzüge Mittig.\n\nAutomatisch erkannte geschlossene Konturen erhalten ihre Seite nach Verschachtelung. Offene Wege unterstützen derzeit nur Mittig. Der Fräserdurchmesser steht unter Einstellungen → Werkzeug, Vorgabe 2 mm.\n\nDie frühere rechte Kontur- und Eigenschaftenleiste wurde entfernt. Dadurch steht mehr Platz für die Zeichnung zur Verfügung. Die Seitenwahl erfolgt direkt über RM auf der Kontur."
+  },
+  {
+    "Titel": "Wie lege ich eine neue Zeichnung ohne Gerber an?",
+    "Stichworte": "neu leere zeichnung frei blech gerber vorlage strg n",
+    "Antwort": "Datei → Neu oder Strg+N öffnet ein leeres Werkstück und aktiviert Bearbeiten. Du kannst sofort Linien, Kreise und Rechtecke zeichnen.\n\nEin ungesichertes vorheriges Werkstück muss vor dem Wechsel gespeichert werden. Auch freie Zeichnungen werden als Projektdateien mit der Endung .cncdb gespeichert."
+  },
+  {
+    "Titel": "Wie importiere ich Gerber oder öffne eine gespeicherte Fräsarbeit?",
+    "Stichworte": "gerber importieren oeffnen mill plt target quelldaten projekt datei",
+    "Antwort": "Datei → Gerber importieren zeigt zuerst .mill-Dateien. Für .Special2 oder andere Gerber-Endungen wähle Weitere Gerber-Dateien. Nach dem Import steht der tatsächliche Dateiname mit dem Projektstatus in der Titelleiste.\n\nDatei → Projekt speichern (Strg+S) legt beim ersten Speichern eine .cncdb-Datei an. Datei → Projekt öffnen zeigt .cncdb und bisherige .cnc26-Dateien. Quelldaten zeigt den importierten Text."
+  },
+  {
+    "Titel": "Wann wird gespeichert und welcher Stand erscheint beim Neustart?",
+    "Stichworte": "speichern gespeichert neustart laden frasarbeit werkstueck dateiname datum strg s automatisch",
+    "Antwort": "Ohne Dateinamen erscheint der Speicherdialog bei Strg+S, Beenden oder Werkstückwechsel. Name und Speicherort sind frei wählbar; Projektname plus Datum ist vorbelegt.\n\nNach einmaliger Namensvergabe werden Änderungen in derselben Projektdatei gespeichert. Für den Wechsel von .cnc26 auf .cncdb wählst du Projekt speichern unter. Die Fräsfolge wird bei jeder gültigen Änderung sofort übernommen und gesichert. Die Statusleiste meldet den Zustand.\n\nBeim Neustart wird die gespeicherte CNC26-Fräsarbeit geladen. Eine geänderte Gerber-Quelle ersetzt sie nicht ungefragt. Speicherfehler werden gemeldet; Änderungen bleiben zunächst im Arbeitsspeicher."
+  },
+  {
+    "Titel": "Wo liegen Quellcode, EXE, Einstellungen und Werkstücke?",
+    "Stichworte": "pfad ordner quellcode programmteile vbnet projekt sln exe grundeinstellungen daten ablage",
+    "Antwort": "Im CNC26-Projektordner liegt die Projektmappe unter VB.NET\\CNC26.sln.\n\nVB.NET\\src\\CNC26.App: Oberfläche, Editor und Einstellungen.\nVB.NET\\src\\CNC26.Core: Gerberauswertung und Fräswegberechnung.\nVB.NET\\src\\CNC26.App\\bin\\Debug\\net9.0-windows: Debug-Programm. Für Release entsprechend bin\\Release\\net9.0-windows.\n\nGrundeinstellungen.json liegt neben der tatsächlich gestarteten EXE. Debug und Release haben unterschiedliche Verzeichnisse. Werkstücke liegen an dem beim Speichern gewählten Ort. Dokumentation liegt unter CNC26\\docs, Sicherungen unter CNC26\\Sicherungen."
+  },
+  {
+    "Titel": "Was passiert bei einer Neuinstallation ohne Grundeinstellungen?",
+    "Stichworte": "neuinstallation grundwerte standard grundeinstellungen json registry laden speichern datenstamm",
+    "Antwort": "Fehlt Grundeinstellungen.json, verwendet CNC26 die eingebauten Vorgaben, unter anderem X = 300 mm, Y = 200 mm und Fräserdurchmesser = 2 mm. Die Datei wird beim Speichern der Einstellungen oder bei einer Änderung der Rasterwerte automatisch angelegt. Vorhandene frühere Registry-Maschinenwerte werden einmalig übernommen.\n\nZum Übertragen individueller Werte die passende Grundeinstellungen.json neben die EXE auf dem anderen Rechner kopieren. Fensterlage und zuletzt gewählter Einstellungsreiter liegen weiterhin in gesonderten Registry-Ansichtsmerkern."
+  },
+  {
+    "Titel": "Maschinengeschwindigkeit einstellen",
+    "Stichworte": "geschwindigkeit ändern maschinen vorschub eilgang leerfahrt fräsfahrt eintauchen zustellung z hochfahrt g1 g2 g3 g4 gkw handfahrt",
+    "Antwort": "G1 Leerfahrt, G2 Fräsen XY und G3 Zustellung Z stehen unter der Vorschauleiste im Hauptfenster. Die Pfeile ändern den Timerladewert um jeweils 100. Jede Änderung speichert den betreffenden Grundwert sofort in der Registry. Neue Projekte übernehmen die Grundwerte. Gespeicherte Projekte zeigen beim Öffnen ihre eigenen Geschwindigkeiten. Das Öffnen eines Projekts ändert die Registry-Werte nicht.\n\nBei Firmware 7.2 sendet CNC26 die drei angezeigten Werte einmal beim Verbinden. Der Knopf Start spielt die Werkzeugbahn am Bildschirm ab. Ab Firmware 7.2 verwendet die Handfahrt den angezeigten Wert G1. Bei älterer Firmware gilt Einstellungen → Achsen → Tastatur: Gkw."
+  },
+  {
+    "Titel": "Was bedeutet Vorschautempo bei der Bildschirmvorschau?",
+    "Stichworte": "trockenlauf simulation ohne maschineneinsatz vorschau tempo animation",
+    "Antwort": "Start zeigt die Werkzeugbahn als Animation am Bildschirm. Die Maschine bleibt dabei stehen. Einstellungen → Vorschau → Geschwindigkeit (mm/s) bestimmt, wie schnell sich der dargestellte Fräser bewegt. Die Vorgabe ist 25 mm/s.\n\nBei einem Trockenlauf können sich die Maschinenachsen ohne Bearbeitung bewegen. CNC26 bezeichnet die reine Darstellung deshalb als Bildschirmvorschau."
+  },
+  {
+    "Titel": "Wie ändere ich Arbeitsbereich und Farben?",
+    "Stichworte": "arbeitsbereich x y 300 200 farbe kontrast hellblau gelb oliv linien darstellung einstellungen",
+    "Antwort": "Einstellungen → Arbeitsbereich enthält X-/Y-Größe und Raster. Vorgabe: X = 300 mm, Y = 200 mm. Korrigierte Werkzeugbahnen müssen einschließlich Fräserbreite hineinpassen.\n\nEinstellungen → Darstellung enthält Farben, Kontrast und Linienstärke für Fahrweg, Fräsweg ohne Maschine, Fräsweg mit Maschine (vorbereitet), Fräser, Sollkontur und Hintergrund. Bestätigte Änderungen werden automatisch gespeichert."
+  },
+  {
+    "Titel": "Wie schließe ich die Einstellungen?",
+    "Stichworte": "einstellungen schliessen esc escape beenden zurueck hauptprogramm zeichnung automatisch speichern",
+    "Antwort": "Mit Esc oder Einstellungen schließen kehrst du zur Zeichnung zurück. Bestätigte Änderungen werden automatisch in Grundeinstellungen.json gespeichert. Während du einen Wert bearbeitest, kann Esc zuerst die laufende Eingabe abbrechen. CNC26 beenden oben im Menü schließt das Programm."
+  },
+  {
+    "Titel": "Wie blende ich die Fräserkonturen aus?",
+    "Stichworte": "fraeserkonturen ausblenden einblenden werkzeugkreis original blaue linie konturen",
+    "Antwort": "Der Knopf Fräserkonturen schaltet die Darstellung der Werkzeugspur aus und ein. Die Sollzeichnung und der Werkzeugkreis bleiben sichtbar.\n\nDie ursprüngliche blaue Kontur bleibt auch über dem Werkzeug sichtbar. Der Werkzeugkreis kann wie der Startknopf angeklickt werden."
+  },
+  {
+    "Titel": "Warum bleibt der Fräser stehen, und fährt er zum Start zurück?",
+    "Stichworte": "ende fertig fraeser stehen rueckfahrt start nullpunkt z hochfahren sicherheitshoehe",
+    "Antwort": "Nach der letzten Kontur enthält der aktuelle Fahrplan eine Leerfahrt zum Startpunkt, derzeit X = 0 und Y = 0. Erst danach endet die Vorschau. Die Rückfahrt wird bei der Optimierung berücksichtigt.\n\nDie Bildschirmvorschau sendet keine Fahrbefehle an die Maschine. Sicherheitshöhe, Frästiefe und automatisches Hochfahren der Z-Achse sind für den späteren Fräsablauf vorgesehen."
+  },
+  {
+    "Titel": "Warum lässt sich CNC26 in Visual Studio nicht starten?",
+    "Stichworte": "visual studio starten klassenbibliothek core app startprojekt fehler build f5",
+    "Antwort": "Bei der Meldung Klassenbibliothek kann nicht direkt gestartet werden ist CNC26.Core als Startprojekt gewählt.\n\nÖffne VB.NET\\CNC26.sln. Im Projektmappen-Explorer mit RM auf CNC26.App klicken und Als Startprojekt festlegen wählen. Danach mit F5 starten.\n\nIm laufenden CNC26 hat F5 eine andere Bedeutung: Rasterweite einstellen. Änderungen am Quellcode erfordern ein erneutes Erstellen/Starten. Ein bereits laufendes Programm übernimmt geänderten Quellcode nicht automatisch."
+  },
+  {
+    "Titel": "Kann ich markierte Konturen löschen oder rückgängig machen?",
+    "Stichworte": "loeschen entfernen kontur markiert entf rueckgaengig undo strg z",
+    "Antwort": "Ja. Unter Bearbeiten ein aktives Zeichenwerkzeug mit Escape beenden, Konturen oder eine Gruppe markieren und Entf beziehungsweise Löschen drücken. Die ganze Auswahl wird entfernt.\n\nStrg+Z oder Rückgängig stellt den vorherigen Stand einschließlich Haltestegen, Gruppen und Fräsfolge wieder her. Es stehen bis zu 50 Schritte in der aktuellen Sitzung zur Verfügung. Neu und Dateiwechsel setzen die Rückgängig-Liste zurück.\n\nLöschen und Rückgängig werden bei einem benannten Werkstück automatisch gespeichert. Die ursprünglichen Gerberdaten bleiben unverändert. Gruppe auflösen trennt nur die Gruppenzugehörigkeit, nicht die Konturen."
+  },
+  {
+    "Titel": "Warum ist die korrigierte Vorschau gesperrt?",
+    "Stichworte": "vorschau gesperrt ungueltig geometrie konkav schneidend beruehrung zu klein werkzeugspur grenze fehler diagnose",
+    "Antwort": "Lies die Meldung im Diagnosefeld. Mögliche Ursachen sind: Konturen außerhalb des Arbeitsbereichs, Werkzeugspur verletzt eine andere Kontur, Kontur zu klein für den Fräser, Berührungen/Selbstschnitte oder noch nicht unterstützte konkave Radiuskorrekturen.\n\nDie Sollzeichnung kann zur Korrektur sichtbar bleiben, obwohl keine gültige Vorschau verfügbar ist. Prüfe Geometrie, Bearbeitungsseite, Fräserdurchmesser und Arbeitsbereich. Die Hilfe bewertet die aktuelle Zeichnung nicht selbstständig."
+  },
+  {
+    "Titel": "Steuert CNC26 schon die Maschine und die Z-Achse?",
+    "Stichworte": "maschine maschinensteuerung usb uart bascom serial z achse rampe rueckmeldung steuerung",
+    "Antwort": "CNC26 verbindet sich über USB mit der Steuerkarte. Die Handfahrt erfolgt mit Strg + Pfeiltasten für X/Y oder Strg + Bild auf/ab für Z.\n\nStart spielt die Werkzeugbahn am Bildschirm ab. Der automatische Fräsablauf mit Zustellung, Fräsfahrt und Hochfahren der Z-Achse ist noch nicht angeschlossen. Haltesteg-Überfahrten sind in der Vorschau gekennzeichnet."
+  }
+]

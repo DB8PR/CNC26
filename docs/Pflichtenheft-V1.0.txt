@@ -1,0 +1,645 @@
+CNC26 – PFLICHTENHEFT V1.0
+Neuentwicklung eines PC-gestützten Fräsprogramms
+Stand: 25.10.2026
+Entwicklungsumgebung: Visual Basic .NET / Visual Studio 2026
+Zielsystem: Windows 11
+Maschinensteuerung: AVR-Mikrocontroller mit BASCOM-Firmware
+Datenquelle: TARGET3001, PLT-Export
+Implementierung: Codex
+
+1. Projektziel
+CNC26 ist eine vollständige Neuentwicklung einer PC-Software zur Steuerung einer vorhandenen, selbst entwickelten CNC-Fräsmaschine.
+Hauptanwendung ist das Fräsen von Aluminiumblechen und vergleichbaren Werkstoffen. Die Fräsdaten werden überwiegend aus TARGET3001 übernommen.
+CNC26 soll importierte Konturen erkennen, geometrisch aufbereiten, Fräserradiuskorrekturen berechnen, eine zweckmäßige Bearbeitungsreihenfolge ermitteln und die Fräsmaschine über eine serielle USB-Verbindung steuern.
+Darüber hinaus müssen einzelne Konturen hinsichtlich Frästiefe, Geschwindigkeit, Werkzeugdurchmesser und Bearbeitungsreihenfolge individuell bearbeitet werden können.
+Vor dem tatsächlichen Fräsvorgang ist eine vollständige grafische Simulation vorzusehen.
+Die Neuentwicklung orientiert sich hinsichtlich Programmorganisation und Bedienkonzept an der bereits entwickelten Software ZellRad_PC.
+Der Quellcode des früheren Programms CNC-PCI wird nicht als Grundlage verwendet.
+2. Programmarchitektur
+CNC26 wird in VB.NET als Windows-Forms-Anwendung entwickelt.
+Die Software ist modular aufzubauen.
+Vorgesehene Funktionsbereiche:
+1. Hauptprogramm und Bedienoberfläche
+2. Import und Analyse der PLT-Dateien
+3. Geometrie- und Konturerkennung
+4. Werkzeugradiuskorrektur
+5. Grafischer Geometrieeditor
+6. Verwaltung der Bearbeitungsparameter
+7. Ermittlung und Optimierung der Fräsreihenfolge
+8. Simulation
+9. Maschinenkommunikation
+10. Manuelle Maschinenbedienung
+11. Not-Halt- und Wiederanlaufverwaltung
+12. Projektverwaltung
+13. Programmeinstellungen und Diagnose
+Die Trennung zwischen grafischer Darstellung, geometrischen Berechnungen und Maschinenkommunikation ist zwingend.
+Die Berechnung einer Fräsbahn darf nicht unmittelbar von einem grafischen Anzeigeelement abhängig sein.
+Sämtliche Geometrien werden intern in Millimetern mit ausreichender numerischer Genauigkeit gespeichert. Für Berechnungen ist der Datentyp Double vorzusehen.
+3. Import der TARGET3001-Daten
+3.1 Eingangsformat
+TARGET3001 liefert eine PLT-Datei, welche die X/Y-Positionen und die Unterscheidung zwischen Fahrbewegungen und Fräsbewegungen enthält.
+Z-Koordinaten sind in diesen Daten nicht enthalten.
+Die konkrete Syntax der TARGET-PLT-Dateien wird anhand vorhandener Originaldateien festgelegt.
+Der Import muss insbesondere unterscheiden zwischen:
+- Fahrbewegung ohne Materialbearbeitung
+- Fräsbewegung mit Materialbearbeitung
+- Beginn einer neuen Kontur
+- Ende einer Kontur
+- einzelnen Punkten beziehungsweise kurzen Fräsbewegungen
+Unbekannte Befehle dürfen nicht stillschweigend als gültige Fräsbewegungen interpretiert werden.
+3.2 Datenerhaltung
+Die importierten Originalkoordinaten müssen unverändert gespeichert bleiben.
+Intern werden mindestens drei Datenebenen geführt:
+Originalgeometrie: Unveränderte Daten aus TARGET3001.
+Bearbeitungsgeometrie: Vom Bediener geänderte beziehungsweise ergänzte Konturen.
+Maschinengeometrie: Tatsächlich berechnete Werkzeugmittelpunktsbahnen einschließlich Fräserradiuskorrektur.
+Damit bleiben sämtliche Bearbeitungen nachvollziehbar und können neu berechnet werden, ohne die ursprünglichen Daten zu verändern.
+4. Geometrische Konturerkennung
+4.1 Grundprinzip
+Die importierten Fräsbewegungen werden zu zusammengehörenden geometrischen Objekten zusammengefasst.
+Zu erkennen sind:
+- Einzelpunkte
+- Bohrungspositionen
+- Einzelstrecken
+- Zusammenhängende offene Streckenzüge
+- Geschlossene Konturen
+- Rechtecke
+- Dreiecke
+- Beliebige Vielecke
+- Durch Strecken angenäherte Kreise
+- Ineinander verschachtelte Konturen
+Für die spätere Bearbeitung erhält jedes erkannte Objekt eine eindeutige Kennung.
+4.2 Verbindung von Strecken
+Zwei Strecken gelten als verbunden, wenn der Abstand ihrer Endpunkte kleiner oder gleich einer einstellbaren geometrischen Toleranz ist.
+Für zwei Punkte \(P_1=(x_1,y_1)\) und \(P_2=(x_2,y_2)\):
+\[
+d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}
+\]
+
+Verbindungsbedingung:
+\[
+d\leq\varepsilon
+\]
+
+Als anfänglicher Einstellwert wird \(\varepsilon=0{,}05\,\text{mm}\) vorgeschlagen.
+Dieser Wert muss in den Programmeinstellungen veränderbar sein.
+Eine automatische Verbindung darf nicht erfolgen, wenn dadurch mehrere geometrisch unterschiedliche Anschlussmöglichkeiten entstehen. Solche Mehrdeutigkeiten sind zu kennzeichnen.
+4.3 Geschlossene Konturen
+Eine Kontur ist geschlossen, wenn Anfangs- und Endpunkt innerhalb der festgelegten Toleranz übereinstimmen.
+Zusätzlich muss die Kontur geometrisch gültig sein.
+Insbesondere sind zu untersuchen:
+- Doppelte Punkte
+- Strecken ohne messbare Länge
+- Sich überschneidende Strecken
+- Mehrdeutige Verzweigungen
+- Unvollständig geschlossene Konturen
+4.4 Konturorientierung
+Für geschlossene Polygonkonturen wird die orientierte Fläche berechnet:
+\[
+A=\frac12\sum_{i=0}^{n-1}(x_i y_{i+1}-x_{i+1}y_i)
+\]
+
+Dabei gilt \(P_n=P_0\).
+Das Vorzeichen liefert bei kartesischen Koordinaten die Umlaufrichtung:
+- Positiver Wert: gegen den Uhrzeigersinn
+- Negativer Wert: im Uhrzeigersinn
+Die Umlaufrichtung wird für die Fräserradiuskorrektur und die Festlegung der Bearbeitungsseite benötigt.
+5. Fräserradiuskorrektur
+Dieser Abschnitt gehört zu den wichtigsten mathematischen Bestandteilen von CNC26.
+5.1 Grundprinzip
+TARGET3001 liefert eine geometrische Sollkontur.
+Da ein Fräser einen endlichen Durchmesser besitzt, muss die Bahn seines Mittelpunktes entsprechend versetzt werden.
+Es gilt:
+\[
+r=\frac{D}{2}
+\]
+
+mit:
+- \(D\): Fräserdurchmesser
+- \(r\): Fräserradius
+Die Bearbeitungsseite muss für jede Kontur festgelegt oder automatisch ermittelt werden können.
+5.2 Versatz einer geraden Strecke
+Eine Strecke besitzt die Endpunkte
+\[
+P_1=(x_1,y_1),\qquad P_2=(x_2,y_2)
+\]
+
+Richtungsvektor:
+\[
+\vec v=(x_2-x_1,\ y_2-y_1)
+\]
+
+Streckenlänge:
+\[
+L=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}
+\]
+
+Linker Einheitsnormalenvektor:
+\[
+\vec n=\left(-\frac{y_2-y_1}{L},\frac{x_2-x_1}{L}\right)
+\]
+
+Die korrigierten Streckenendpunkte ergeben sich für einen signierten Versatz \(s\) aus:
+\[
+P'_1=P_1+s\vec n
+\]
+
+\[
+P'_2=P_2+s\vec n
+\]
+
+Für die Fräserradiuskorrektur besitzt \(s\) normalerweise den Betrag \(r\).
+Das Vorzeichen bestimmt die Seite der Kontur.
+Strecken mit \(L\leq\varepsilon\) dürfen nicht auf diese Weise berechnet werden.
+5.3 Eckenberechnung
+Bei aufeinanderfolgenden Strecken müssen die korrigierten Geraden miteinander verschnitten werden.
+Dazu werden die korrigierten Geraden in Parameterform beschrieben:
+\[
+g_1(t)=A+t\vec u
+\]
+
+\[
+g_2(q)=B+q\vec v
+\]
+
+Für den Schnittpunkt gilt:
+\[
+A+t\vec u=B+q\vec v
+\]
+
+Mit dem zweidimensionalen Kreuzprodukt
+\[
+\operatorname{cross}(a,b)=a_xb_y-a_yb_x
+\]
+
+ergibt sich:
+\[
+t=\frac{\operatorname{cross}(B-A,\vec v)}
+{\operatorname{cross}(\vec u,\vec v)}
+\]
+
+Der Schnittpunkt lautet:
+\[
+S=A+t\vec u
+\]
+
+Falls der Nenner numerisch nahezu null ist, liegen parallele beziehungsweise nahezu parallele Geraden vor.
+Dieser Sonderfall muss separat behandelt werden.
+Bei sehr spitzen Ecken dürfen keine unbegrenzt langen künstlichen Korrekturspitzen entstehen. Geeignete Begrenzungen oder gerundete Übergänge sind vorzusehen.
+5.4 Innere und äußere Konturen
+Die Software muss erkennen, ob eine geschlossene Kontur eine Außenkontur oder eine innenliegende Kontur darstellt.
+Bei einem äußeren Werkstückumriss liegt der Fräser normalerweise außerhalb der Sollkontur.
+Bei einem auszuschneidenden Loch liegt der Fräser normalerweise innerhalb der Sollkontur.
+Die Entscheidung darf jedoch nicht ausschließlich anhand der geometrischen Verschachtelung getroffen werden.
+Der Bediener muss die Bearbeitungsseite jederzeit ausdrücklich ändern können.
+5.5 Geometrische Grenzfälle
+Zu berücksichtigen sind:
+- Konkave und konvexe Ecken
+- Sehr kleine Winkel
+- Parallel verlaufende Strecken
+- Überlappende Strecken
+- Kurze Konturabschnitte
+- Selbstüberschneidende Offsetkonturen
+- Innenradien unterhalb des Fräserradius
+- Zu schmale Durchgänge
+- Sehr kleine Innenkonturen
+Wird eine geometrisch gewünschte Kontur mit dem gewählten Fräser nicht korrekt bearbeitbar, muss CNC26 eine entsprechende Warnung ausgeben.
+Die erzeugte Fräsbahn muss auf Selbstüberschneidungen und unzulässigen Materialabtrag untersucht werden.
+6. Verschachtelte Konturen und Materialausnutzung
+6.1 Hierarchische Geometrie
+CNC26 muss beliebig viele Verschachtelungsebenen verwalten können.
+Beispiel:
+Ebene 1: Ausgangsblech
+Ebene 2: Großer Innenausschnitt
+Ebene 3: Nutzteile innerhalb des Innenausschnitts
+Ebene 4: Bohrungen und Ausschnitte innerhalb dieser Nutzteile
+Weitere Ebenen: bei Bedarf
+Die Anzahl der Ebenen darf nicht künstlich begrenzt werden.
+6.2 Nutzung von Restmaterial
+Eine besondere Anwendung besteht darin, innerhalb einer später auszuschneidenden größeren Fläche zunächst weitere brauchbare Werkstücke herzustellen.
+Der große Ausschnitt darf erst vollständig freigefräst werden, wenn die darin vorgesehenen Bearbeitungen abgeschlossen sind.
+Damit können aus Bereichen, die ansonsten Abfall wären, weitere Teile gefertigt werden.
+6.3 Reihenfolgeabhängigkeiten
+Hierfür sind zwei voneinander getrennte Strukturen erforderlich:
+1. Geometrische Verschachtelung der Konturen
+2. Technologische Abhängigkeiten zwischen Bearbeitungen
+Die geometrische Verschachtelung beschreibt, welche Konturen innerhalb anderer Konturen liegen.
+Die technologischen Abhängigkeiten legen fest, welche Bearbeitung vor einer anderen abgeschlossen werden muss.
+Diese Abhängigkeiten bilden einen gerichteten Graphen.
+Ein Bearbeitungsschritt darf nur dann gestartet werden, wenn sämtliche zwingenden Vorgänger abgeschlossen sind.
+Die automatische Reihenfolgeoptimierung darf diese Bedingungen nicht verletzen.
+Manuelle Vorrangbedingungen des Bedieners haben Vorrang.
+7. Bearbeitungsarten und Z-Achse
+7.1 Grundlagen
+Die Maschine wird in X, Y und Z gesteuert.
+Obwohl TARGET3001 nur XY-Daten liefert, muss CNC26 vollständige XYZ-Fräsbewegungen erzeugen.
+Die meisten Werkstücke werden vollständig durchgefräst.
+Es sind jedoch auch Bearbeitungen mit geringerer Tiefe erforderlich.
+7.2 Bearbeitungsarten
+CNC26 muss mindestens folgende Bearbeitungsarten unterstützen:
+1. Durchfräsen
+2. Nutenfräsen
+3. Taschenfräsen
+4. Bohren
+5. Senken, sowohl konisch als auch zylindrisch
+6. Oberflächenmarkierung beziehungsweise Anritzen
+Für Senkungen sind zusätzliche Parameter wie Senkdurchmesser, Senktiefe und gegebenenfalls Senkwinkel erforderlich.
+7.3 Individuelle Z-Parameter
+Jede Kontur erhält zunächst die global eingestellten Standardwerte.
+Anschließend muss der Bediener für einzelne Konturen oder Teilabschnitte abweichende Werte festlegen können.
+Dazu gehören:
+- Z-Endtiefe
+- Sichere Rückzugshöhe
+- Zustelltiefe je Fräsdurchgang
+- Anzahl beziehungsweise Berechnung der Zustellungen
+- Z-Vorschubgeschwindigkeit
+Ein zusammenhängender Fräsweg muss an einer ausgewählten Stelle geteilt werden können, damit unterschiedliche Z-Tiefen innerhalb desselben ursprünglichen Objekts möglich sind.
+8. Geschwindigkeitssteuerung
+8.1 Globale und individuelle Vorgaben
+CNC26 erhält globale Standardwerte für die Bearbeitungsgeschwindigkeit.
+Für einzelne Konturen oder Streckenabschnitte müssen abweichende Geschwindigkeiten definiert werden können.
+Einige Konturen werden langsamer, andere schneller gefräst.
+Die Geschwindigkeit darf auch innerhalb eines ursprünglich zusammenhängenden Fräsweges geändert werden.
+8.2 G-Kennzeichnung
+Die vorhandene Maschinensteuerung verwendet G-Kennzeichnungen beziehungsweise Geschwindigkeitsvorgaben.
+Die Bedeutung der einzelnen G-Werte muss aus der BASCOM-Firmware übernommen werden.
+CNC26 darf keine nicht vorhandene G-Code-Semantik voraussetzen.
+Insbesondere ist zu unterscheiden zwischen dem in der Firmware tatsächlich implementierten Befehlsformat und üblichen industriellen G-Code-Konventionen.
+8.3 Speicherung
+Alle individuellen Geschwindigkeitsänderungen sind Bestandteil der dauerhaft gespeicherten Werkstückparameter.
+Werden beim Probefräsen bessere Werte ermittelt, sollen diese für spätere Wiederholfertigungen erhalten bleiben.
+9. Grafische Bedienoberfläche
+9.1 Darstellung
+CNC26 zeigt die importierte Zeichnung maßstäblich korrekt an.
+Ein einheitlicher Maßstab für X und Y ist zwingend.
+Die Ansicht muss Zoomen, Verschieben und automatische Anpassung an die Werkstückgröße unterstützen.
+9.2 Anzeigeebenen
+Einzeln ein- und ausschaltbar sind:
+- TARGET-Originalkonturen
+- Bearbeitete Konturen
+- Korrigierte Werkzeugmittelpunktsbahnen
+- Tatsächliche Fräserbreite
+- Leerfahrwege
+- Fräsreihenfolge
+- Ausgewählte Objekte
+- Bereits bearbeitete Abschnitte
+- Aktuelle Werkzeugposition
+Die grafische Fräserdarstellung muss seinem tatsächlichen Durchmesser entsprechen.
+9.3 Geometrieeditor
+Der Bediener muss Konturen auswählen und verändern können.
+Erforderliche Funktionen:
+- Kontur verschieben
+- Kontur drehen
+- Kontur löschen
+- Neue Strecke ergänzen
+- Strecke verlängern
+- Strecke kürzen
+- Strecke aufteilen
+- Einzelne Punkte verändern
+- Fräsrichtung umkehren
+- Bearbeitungsseite wechseln
+- Z-Tiefe verändern
+- Geschwindigkeit verändern
+- Bearbeitungsreihenfolge verändern
+Die Originaldaten bleiben dabei unverändert.
+9.4 Eigenschaftenfenster
+Bei Auswahl eines Objekts werden dessen Eigenschaften angezeigt.
+Mindestens:
+Objektnummer, Bearbeitungstyp, Werkzeugdurchmesser, Bearbeitungsseite, Z-Tiefe, Zustelltiefe, Geschwindigkeit, Fräsrichtung und Bearbeitungsreihenfolge.
+Mehrere Objekte sollen gemeinsam ausgewählt und mit denselben Parametern versehen werden können.
+10. Ermittlung der Fräsreihenfolge
+10.1 Technologische Priorität
+Die sichere und technisch sinnvolle Bearbeitungsreihenfolge besitzt Vorrang vor kurzen Fahrwegen.
+Insbesondere müssen innere Bearbeitungen gegebenenfalls vor dem Freifräsen äußerer Konturen ausgeführt werden.
+10.2 Wegoptimierung
+Innerhalb der zulässigen Bearbeitungsreihenfolge soll CNC26 versuchen, Leerfahrwege zu reduzieren.
+Dazu können berücksichtigt werden:
+- Entfernung zwischen Bearbeitungsobjekten
+- Wahl des Beginns einer geschlossenen Kontur
+- Umkehrung offener Fräswege
+- Erforderliche Z-Rückzüge
+- Wiederanlauf der Spindel
+- Manuell festgelegte Vorrangbedingungen
+Die automatische Optimierung darf keine manuell festgelegte Bearbeitungsbedingung ungefragt verändern.
+10.3 Manuelle Korrektur
+Der Bediener kann die Reihenfolge jederzeit ändern.
+Bei einer anschließenden Neuberechnung müssen ausdrücklich fixierte Reihenfolgen und Bearbeitungsparameter erhalten bleiben.
+11. Grafische Frässimulation
+11.1 Verpflichtende Simulation
+Vor dem realen Fräsen muss der vollständige Bearbeitungsablauf simuliert werden können.
+Die Simulation verwendet exakt dieselbe berechnete Befehlsfolge wie die anschließende Maschinenübertragung.
+Es dürfen keine voneinander unabhängigen Fräswegberechnungen für Simulation und Maschinensteuerung existieren.
+11.2 Darstellung
+Die Simulation zeigt:
+- Aktuelle X/Y/Z-Position
+- Werkzeugdurchmesser
+- Werkzeugmittelpunkt
+- Frästiefe
+- Fahrbewegung beziehungsweise Fräsbewegung
+- Geschwindigkeit
+- Aktiven Bearbeitungsabschnitt
+- Bearbeitungsfortschritt
+- Zustand der Spindel
+- Geplante Ein- und Ausschaltvorgänge
+- Verschachtelte Bearbeitungsabhängigkeiten
+11.3 Bedienung
+Erforderlich sind Start, Pause, Fortsetzen, Einzelschritt und veränderbare Simulationsgeschwindigkeit.
+Während der Simulation dürfen keine Maschinenbewegungen über USB ausgelöst werden.
+Vor der tatsächlichen Bearbeitung ist eine ausdrückliche Freigabe durch den Bediener erforderlich.
+12. Maschinenkommunikation
+12.1 Hardwaregrundlage
+Die Maschine wird durch einen AVR-Mikrocontroller mit BASCOM-Firmware gesteuert.
+Die Kommunikation erfolgt seriell über USB.
+Die Firmware übernimmt die Schritterzeugung, die Synchronisation der Achsen und die motorseitigen Beschleunigungsabläufe.
+CNC26 berechnet die gewünschten Maschinenbewegungen und wandelt Millimeterwerte in die erforderlichen Schritteinheiten um.
+12.2 Vorhandenes Protokoll
+Das bisherige Steuerprotokoll verwendet textbasierte Befehle mit Doppelpunkt-Trennung.
+Bekannte Bestandteile sind beispielsweise:
+Start:Xsteps:Ysteps:ZD:G1
+sowie Statusinformationen wie:
+StepFertig
+und Schrittpositionen für X, Y und Z.
+Die genaue Bedeutung der Parameter, ihrer Vorzeichen, der Koordinatenart und der Geschwindigkeitskennung muss anhand des aktuellen BASCOM-Quellcodes geprüft werden.
+12.3 Umrechnung
+Allgemein gilt:
+\[
+S_x=\operatorname{round}(x\cdot k_x)
+\]
+
+\[
+S_y=\operatorname{round}(y\cdot k_y)
+\]
+
+\[
+S_z=\operatorname{round}(z\cdot k_z)
+\]
+
+Dabei sind \(k_x,k_y,k_z\) die jeweiligen Schritte je Millimeter.
+Die Faktoren sind getrennt einstellbar.
+Es darf nicht vorausgesetzt werden, dass sämtliche Achsen dieselbe Schrittauflösung besitzen.
+12.4 Kommunikationsüberwachung
+Ein übertragener Fahrbefehl darf nicht automatisch als abgeschlossen gelten.
+CNC26 muss die Bestätigung beziehungsweise den ermittelten Maschinenzustand auswerten.
+Bei Kommunikationsunterbrechungen darf kein unkontrollierter weiterer Bearbeitungsablauf stattfinden.
+13. Manuelle Positionierung und Nullpunkteinstellung
+13.1 Grundprinzip
+Die Maschine erwartet vorläufig eine manuelle Festlegung des Werkstücknullpunkts.
+CNC26 muss deshalb eine komfortable manuelle Verfahrsteuerung bereitstellen.
+13.2 Tastaturbelegung
+Pfeil links: X−
+Pfeil rechts: X+
+Pfeil oben: Y+
+Pfeil unten: Y−
+Bild auf: Z+
+Bild ab: Z−
+13.3 Kurzer Tastendruck
+Ein kurzer Tastendruck bewirkt einen definierten Verfahrweg von N Millimetern.
+Dieser Weg wird in den Programmeinstellungen festgelegt.
+Die Schrittweite muss präzise reproduzierbar sein.
+13.4 Langer Tastendruck
+Bei längerem Gedrückthalten geht die Bedienung in eine kontinuierliche Bewegung über.
+Die Geschwindigkeit steigt zeitabhängig an, bis eine festgelegte Maximalgeschwindigkeit erreicht ist.
+Die Beschleunigungsparameter müssen einstellbar sein.
+Beim Loslassen wird die Bewegung kontrolliert gestoppt.
+Ein versehentliches Weiterfahren bei Verbindungsabbruch oder Verlust des Eingabefokus muss durch geeignete Überwachungsmechanismen verhindert werden.
+13.5 Nullpunkt setzen
+XY-Nullpunkt und Z-Nullpunkt müssen unabhängig voneinander festgelegt werden können.
+Die Software muss zwischen Maschinenposition und Werkstückkoordinaten unterscheiden.
+Ein Nullpunktwechsel darf nicht unbeabsichtigt während des automatischen Fräsens erfolgen.
+14. Tastatursperre während der Bearbeitung
+Während eines laufenden automatischen Fräsvorgangs sind sämtliche manuellen Verfahrtasten gesperrt.
+Nach einer Unterbrechung und ordnungsgemäßer Freigabe des manuellen Betriebs gelten folgende Regeln:
+Bei stillstehender Spindel darf ausschließlich die Z-Achse manuell verfahren werden.
+Bei laufender und freigegebener Spindel dürfen X, Y und Z manuell verfahren werden.
+Ein aktiver hardwareseitiger Not-Halt darf niemals durch die PC-Tastatur übergangen werden.
+Die Freigabelogik muss sowohl im PC-Programm als auch entsprechend den technischen Möglichkeiten in der BASCOM-Steuerung berücksichtigt werden.
+15. Spindelsteuerung
+15.1 Automatische Steuerung
+CNC26 soll den Fräsmotor automatisch ein- und ausschalten.
+Die Drehzahl kann weiterhin über die vorhandene Hardware eingestellt werden.
+Zusätzlich sind hardwareseitig Kontakte für Staubsauger und Kühlpumpe vorgesehen beziehungsweise vorhanden, die mit dem Fräsmotor gekoppelt sind.
+Eine separate unabhängige PC-Ansteuerung dieser Zusatzgeräte ist zunächst nicht erforderlich.
+15.2 Abschalten bei längeren Leerfahrten
+Für längere Leerfahrten wird eine einstellbare Zeitgrenze N in Sekunden vorgesehen.
+Überschreitet die erwartete Leerfahrt diese Grenze, darf der Fräsmotor automatisch abgeschaltet werden.
+Die Abschaltung dient insbesondere der Geräuschreduzierung und der Schonung des Motors.
+Die Abschaltung darf erst nach einer sicheren Rückzugsbewegung der Z-Achse erfolgen.
+Vor der nächsten Fräsbewegung ist der Motor wieder einzuschalten und seine Anlaufzeit zu berücksichtigen.
+Kurze Leerfahrten sollen keine unnötigen Schaltvorgänge verursachen.
+15.3 Motorüberwachung
+Eine zusätzliche hardwareseitige Rückmeldung des tatsächlichen Motorbetriebs ist vorgesehen, jedoch noch nicht vollständig realisiert.
+Daher muss die Überwachung in CNC26 ein- und ausschaltbar sein.
+Bei deaktivierter Motorüberwachung arbeitet die Software ohne bestätigten Motorlauf. Der tatsächliche Motorzustand gilt dabei ausdrücklich als nicht verifiziert.
+Bei aktivierter Überwachung darf eine Fräsbewegung erst erfolgen, wenn die Betriebsbereitschaft bestätigt ist.
+Bleibt die Rückmeldung aus oder fällt sie während der Bearbeitung weg, muss die vorgesehene Verriegelungs- beziehungsweise Stoppreaktion ausgelöst werden.
+Die hardwareseitige Not-Halt-Funktion bleibt davon unabhängig.
+16. Not-Halt und Wiederaufnahme
+16.1 Grundsatz
+Die Maschine besitzt eine hardwareseitige Not-Halt-Funktion.
+Diese muss unabhängig von Windows und CNC26 wirksam sein.
+Daneben muss CNC26 einen definierten Stopp- beziehungsweise Abbruchbefehl vorsehen, soweit das Maschinenprotokoll dies unterstützt.
+Ein softwareseitiger Stopp ersetzt keinen hardwareseitigen Not-Halt.
+16.2 Bearbeitungsfortschritt
+CNC26 muss während der Bearbeitung nachvollziehen können:
+- Aktuellen Bearbeitungsabschnitt
+- Bereits abgeschlossene Bewegungen
+- Noch ausstehende Bewegungen
+- Zuletzt bestätigte Maschinenposition
+- Aktuelle Z-Tiefe
+- Aktuelle Geschwindigkeit
+- Zustand des Fräsmotors
+Es ist zwischen gesendeten, begonnenen und bestätigten Bewegungsbefehlen zu unterscheiden.
+16.3 Wiederanlaufpunkt
+Nach einer Unterbrechung muss der Bediener festlegen können, an welcher Stelle die Bearbeitung wieder aufgenommen wird.
+Dabei sollen folgende Möglichkeiten bestehen:
+1. Unterbrochenen Abschnitt erneut ausführen
+2. Eine festgelegte Anzahl von Abschnitten zurückgehen
+3. Bereits bearbeitete Abschnitte wiederholen
+4. Eine festgelegte Anzahl von Abschnitten überspringen
+5. Einen beliebigen geeigneten Abschnitt auswählen
+CNC26 muss den vorgesehenen Wiederanlaufpunkt grafisch kennzeichnen.
+16.4 Änderung der Bearbeitungsparameter
+Beim Wiederanlauf muss es möglich sein, die Z-Tiefe und die Geschwindigkeit zu verändern.
+Dies gilt auch dann, wenn eine Kontur erneut gefräst werden soll, weil beim ersten Durchgang Material stehen geblieben ist.
+16.5 Sicherer Wiederanlauf
+Ein erneuter automatischer Start darf nicht unmittelbar aus einem aktiven Not-Halt-Zustand erfolgen.
+Zunächst müssen die Unterbrechung quittiert, die Maschinenposition geprüft und der sichere Wiederanfahrweg bestimmt werden.
+Insbesondere darf CNC26 keinen seitlichen Verfahrweg im Material vorsehen, wenn die Spindel nicht betriebsbereit ist.
+Die Wiederaufnahme muss ausdrücklich freigegeben werden.
+17. Dauerhafte Speicherung der Werkstückparameter
+17.1 CNC26-Projektdatei
+CNC26 benötigt ein eigenes Projektdateiformat.
+Darin werden die importierte Geometrie beziehungsweise ihr eindeutiger Bezug zur Quelldatei sowie sämtliche vorgenommenen Bearbeitungen gespeichert.
+17.2 Zu speichernde Daten
+Hierzu gehören:
+- Geometrische Änderungen
+- Werkzeugdurchmesser
+- Konturkorrekturen
+- Z-Tiefen
+- Zustellungen
+- Geschwindigkeiten
+- Bearbeitungsarten
+- Fräsreihenfolge
+- Manuelle Abhängigkeiten
+- Einstellungen für die Simulation
+- Werkstückbezogene Sonderparameter
+17.3 Wiederholfertigung
+Wurden während der Bearbeitung bessere Z-Tiefen oder Geschwindigkeiten ermittelt, müssen diese auf Wunsch in das Projekt übernommen werden können.
+Bei späterer Herstellung eines identischen Werkstücks stehen die verbesserten Werte wieder zur Verfügung.
+Der Not-Halt selbst und die damalige Unterbrechungsposition gehören nicht zu den dauerhaft gespeicherten Fertigungsparametern.
+Für eine Wiederaufnahme nach einem Programmabbruch darf ein gesonderter temporärer Wiederanlaufstatus geführt werden.
+Dieser darf nicht mit der Werkstückvorlage verwechselt werden.
+18. Programmeinstellungen
+Dauerhaft in der Windows-Registry beziehungsweise in einer geeigneten Anwendungskonfiguration zu speichern sind insbesondere:
+- Zuletzt verwendeter COM-Port
+- Kommunikationsgeschwindigkeit
+- Schrittauflösung aller Achsen
+- Geometrische Verbindungstoleranz
+- Standardfräserdurchmesser
+- Standardfrästiefe
+- Standardvorschub
+- Sichere Z-Rückzugshöhe
+- Manuelle Jog-Schrittweite
+- Jog-Beschleunigungsparameter
+- Maximale Jog-Geschwindigkeit
+- Zeitgrenze für Spindelabschaltung
+- Spindelanlaufzeit
+- Aktivierung der Motorüberwachung
+- Anzeige- und Simulationsoptionen
+Werkstückspezifische Parameter werden dagegen in der CNC26-Projektdatei gespeichert.
+19. Fehlererkennung und Diagnose
+CNC26 muss Fehlerzustände verständlich und eindeutig anzeigen.
+Mindestens zu behandeln sind:
+- Ungültige PLT-Daten
+- Unvollständige Konturen
+- Mehrdeutige Streckenverbindungen
+- Fehlerhafte Werkzeugradiuskorrektur
+- Nicht bearbeitbare Innenkonturen
+- Unzulässige Z-Parameter
+- Konflikte in der Bearbeitungsreihenfolge
+- Kommunikationsunterbrechung
+- Fehlende Maschinenbestätigung
+- Spindelfehler bei aktivierter Überwachung
+- Not-Halt
+- Nicht plausibler Wiederanlaufpunkt
+Für die Diagnose ist ein Kommunikationsprotokoll sinnvoll, das gesendete Befehle und empfangene Rückmeldungen aufzeichnet.
+20. Rechen- und Steuerungsablauf
+Der grundsätzliche Programmablauf wird folgendermaßen festgelegt:
+Schritt 1 – PLT-Datei importieren
+Die TARGET-Daten werden eingelesen, geprüft und in interne Koordinaten umgewandelt.
+Schritt 2 – Konturen erkennen
+Zusammengehörende Strecken werden erkannt und geschlossene beziehungsweise offene geometrische Objekte gebildet.
+Schritt 3 – Verschachtelung analysieren
+Die Lagebeziehungen der Konturen werden bestimmt.
+Schritt 4 – Bearbeitungsparameter zuordnen
+Globale Vorgaben und individuelle Einstellungen werden zusammengeführt.
+Schritt 5 – Fräserradiuskorrektur berechnen
+Für sämtliche Konturen werden die erforderlichen Werkzeugmittelpunktsbahnen erzeugt.
+Schritt 6 – Geometrie kontrollieren
+Ungültige oder mit dem vorgesehenen Werkzeug nicht ausführbare Bearbeitungen werden erkannt.
+Schritt 7 – Fräsreihenfolge bestimmen
+Technologische Abhängigkeiten werden berücksichtigt und zulässige Leerfahrwege optimiert.
+Schritt 8 – XYZ-Bewegungen erzeugen
+Aus allen Bearbeitungsobjekten entsteht eine vollständige Bewegungsfolge einschließlich Zustellungen, Rückzügen und Fahrbewegungen.
+Schritt 9 – Spindelsteuerung ergänzen
+Erforderliche Ein- und Ausschaltbefehle sowie Anlaufzeiten werden in die Bearbeitungssequenz eingefügt.
+Schritt 10 – Simulation
+Die vollständige Bewegungssequenz wird ohne Maschinenkommunikation grafisch ausgeführt.
+Schritt 11 – Bedienerfreigabe
+Der Bediener bestätigt die tatsächliche Bearbeitung.
+Schritt 12 – Maschinenübertragung
+Die berechneten Bewegungsbefehle werden an die BASCOM-Steuerung übertragen und anhand der Rückmeldungen überwacht.
+21. Tests und Abnahmekriterien
+Die Fertigstellung von CNC26 erfolgt schrittweise.
+21.1 Geometrietests
+Zu prüfen sind:
+- Einzelstrecke
+- Offener Streckenzug
+- Rechteck
+- Dreieck
+- Kreis aus Liniensegmenten
+- Konkaves Vieleck
+- Mehrere ineinanderliegende Konturen
+- Mindestens vier Verschachtelungsebenen
+- Fast zusammenfallende Punkte
+- Nicht geschlossene Kontur
+- Parallel und nahezu parallel liegende Strecken
+- Sich schneidende Konturen
+Für die Fräserradiuskorrektur müssen bekannte mathematische Sollwerte als Referenz dienen.
+21.2 Bearbeitungstests
+Zu prüfen sind:
+- Durchfräsen
+- Flache Nut
+- Markierung
+- Bohrung
+- Senkung
+- Unterschiedliche Z-Tiefen innerhalb einer Kontur
+- Unterschiedliche Geschwindigkeiten innerhalb einer Kontur
+- Mehrere Tiefenzustellungen
+- Manuell veränderte Bearbeitungsreihenfolge
+21.3 Simulationstests
+Simulation und tatsächliche Maschinenbefehlsfolge müssen auf demselben berechneten Bewegungsplan beruhen.
+Ein definierter Testfall muss in beiden Betriebsarten dieselbe Reihenfolge und dieselben Positions-, Z- und Geschwindigkeitsvorgaben ergeben.
+21.4 Wiederanlauftests
+Zu prüfen sind:
+- Unterbrechung zwischen zwei Befehlen
+- Unterbrechung während einer Fräsbewegung
+- Wiederholung eines Abschnitts
+- Überspringen eines Abschnitts
+- Rücksprung auf einen früheren Abschnitt
+- Änderung der Z-Tiefe vor Wiederanlauf
+- Änderung der Geschwindigkeit vor Wiederanlauf
+- Speicherung der geänderten Parameter
+- Erneutes Öffnen des Werkstückprojekts
+21.5 Sicherheitsprüfungen
+Zu prüfen sind:
+- Sperrung der manuellen Verfahrtasten während der Automatik
+- Z-Freigabe bei stehender Spindel im zulässigen manuellen Betriebszustand
+- XY-Freigabe nach Spindel- und Betriebsfreigabe
+- Spindelabschaltung bei längerer Leerfahrt
+- Wiederanlauf des Motors vor dem nächsten Materialeingriff
+- Verhalten bei fehlender Betriebsrückmeldung
+- Verhalten bei USB-Unterbrechung
+- Verhalten nach Not-Halt
+22. Vorgehensweise für Codex
+Die Implementierung soll nicht als einzelner großer Entwicklungsschritt erfolgen.
+Vorgesehen sind folgende Entwicklungsabschnitte:
+Phase 1: Projektstruktur und Hauptbedienoberfläche
+Phase 2: TARGET-PLT-Import und maßstäbliche grafische Darstellung
+Phase 3: Konturerkennung und Geometriemodell
+Phase 4: Fräserradiuskorrektur einschließlich mathematischer Tests
+Phase 5: Geometrieeditor und individuelle Bearbeitungsparameter
+Phase 6: Verschachtelung, Abhängigkeiten und Fräsreihenfolge
+Phase 7: Vollständige XYZ-Bewegungsplanung
+Phase 8: Grafische Simulation
+Phase 9: USB-/BASCOM-Kommunikation
+Phase 10: Manuelle Maschinensteuerung und Nullpunkteinstellung
+Phase 11: Spindelsteuerung und Sicherheitsverriegelungen
+Phase 12: Not-Halt-Verwaltung und Wiederaufnahme
+Phase 13: Projektverwaltung, Diagnose und Gesamttest
+Jede Phase ist zunächst funktionsfähig abzuschließen und zu prüfen, bevor abhängige Funktionen implementiert werden.
+Die Geometrieberechnung muss unabhängig von der Maschinenhardware getestet werden können.
+23. Noch zu klärende technische Schnittstellendetails
+Die folgenden Angaben können erst verbindlich festgelegt werden, wenn die aktuelle BASCOM-Firmware und geeignete TARGET-PLT-Beispieldateien vorliegen.
+23.1 TARGET3001: Exakte PLT-Befehlssyntax und Koordinateneinheiten.
+23.2 Maschinenbewegung: Absolute oder relative Schrittangaben, Z-Kodierung und tatsächliche Bedeutung der G-Parameter.
+23.3 Jog-Betrieb: Eignung der vorhandenen Befehle für kontinuierliche Bewegungen, Beschleunigung und sicheres Anhalten.
+23.4 Spindel: Konkrete Schaltbefehle, spätere Rückmeldung und deren Übertragung.
+23.5 Maschinenstatus: Genaue Struktur der Positions- und Abschlussmeldungen.
+23.6 Abbruch und Wiederanlauf: Verfahren zur eindeutigen Bestimmung des zuletzt ausgeführten Bewegungsteils.
+Diese offenen Punkte dürfen nicht durch frei erfundene Protokollbefehle ersetzt werden.
+24. Verbindliche Entwicklungsgrundsätze
+CNC26 ist als dauerhaft weiterentwickelbares Werkstattprogramm zu konzipieren.
+Die Bedienoberfläche muss übersichtlich bleiben und darf nicht mit unnötigen Funktionen überladen werden.
+Globale Standardparameter ermöglichen eine schnelle Bearbeitung gewöhnlicher Werkstücke.
+Individuelle Einstellungen dürfen jederzeit ergänzt werden.
+Manuelle Vorgaben des Bedieners haben Vorrang vor automatischen Optimierungen.
+Die Originaldaten aus TARGET3001 bleiben erhalten.
+Geometrische Berechnungen müssen reproduzierbar und testbar sein.
+Simulation und Maschinensteuerung verwenden dieselbe Bewegungsplanung.
+Sicherheitsrelevante Funktionen dürfen nicht ausschließlich auf Windows-Tastaturereignissen beruhen.
+Die vorhandene BASCOM-Maschinensteuerung wird möglichst weitgehend weiterverwendet. Änderungen an der Firmware sind nur dann vorzusehen, wenn die erforderlichen Funktionen mit dem bestehenden Protokoll nicht zuverlässig realisiert werden können.
+
+Ende Pflichtenheft CNC26 – Version 1.0 vom 25.10.2026
+Dieses Pflichtenheft bildet die Grundlage für die schrittweise Neuentwicklung von CNC26 mit Codex.
+Es beschreibt den vereinbarten Funktionsumfang und die zentralen Rechenverfahren. Für die spätere Implementierung sind insbesondere die genaue PLT-Syntax, die BASCOM-Kommandos und die sicherheitsrelevanten Zustandsübergänge noch anhand der tatsächlichen Hardware beziehungsweise Firmware zu spezifizieren.

@@ -1,0 +1,10 @@
+root = true
+
+[*.{vb,vbproj,props,sln,md}]
+charset = utf-8-bom
+end_of_line = crlf
+insert_final_newline = true
+
+[*.vb]
+indent_style = space
+indent_size = 4

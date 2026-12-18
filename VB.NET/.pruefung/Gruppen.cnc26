@@ -1,0 +1,243 @@
+{
+  "Format": "CNC26",
+  "Version": 1,
+  "Quelle": "",
+  "QuelleUtc": "0001-01-01T00:00:00",
+  "QuelleHash": "",
+  "Original": "",
+  "Koordinaten": [
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 1,
+      "Y1": 1,
+      "X2": 11,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 11,
+      "Y1": 11,
+      "X2": 91,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 91,
+      "Y1": 11,
+      "X2": 91,
+      "Y2": 91
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 91,
+      "Y1": 91,
+      "X2": 11,
+      "Y2": 91
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 11,
+      "Y1": 91,
+      "X2": 11,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 1,
+      "Y1": 1,
+      "X2": 31,
+      "Y2": 31
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 31,
+      "Y1": 31,
+      "X2": 51,
+      "Y2": 31
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 51,
+      "Y1": 31,
+      "X2": 51,
+      "Y2": 51
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 51,
+      "Y1": 51,
+      "X2": 31,
+      "Y2": 51
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 31,
+      "Y1": 51,
+      "X2": 31,
+      "Y2": 31
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 1,
+      "Y1": 1,
+      "X2": 121,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 121,
+      "Y1": 11,
+      "X2": 201,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 201,
+      "Y1": 11,
+      "X2": 201,
+      "Y2": 91
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 201,
+      "Y1": 91,
+      "X2": 121,
+      "Y2": 91
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 121,
+      "Y1": 91,
+      "X2": 121,
+      "Y2": 11
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 1,
+      "Y1": 1,
+      "X2": 141,
+      "Y2": 31
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 141,
+      "Y1": 31,
+      "X2": 161,
+      "Y2": 31
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 161,
+      "Y1": 31,
+      "X2": 161,
+      "Y2": 51
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 161,
+      "Y1": 51,
+      "X2": 141,
+      "Y2": 51
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 141,
+      "Y1": 51,
+      "X2": 141,
+      "Y2": 31
+    }
+  ],
+  "Stege": [
+    {
+      "Kontur": 2,
+      "Anteil": 0.125,
+      "Breite": 2
+    }
+  ],
+  "Folge": [
+    4,
+    3,
+    2,
+    1
+  ],
+  "Gruppen": [
+    {
+      "Teile": [
+        1,
+        2
+      ]
+    }
+  ],
+  "Einzeln": [
+    1,
+    2
+  ],
+  "FraeserD": 2,
+  "VorschauTempo": 25,
+  "Fahrwerte": {
+    "G1": 63000,
+    "G2": 50000,
+    "G3": 40000
+  },
+  "GespeichertUtc": "2026-11-13T05:15:37.3304273Z"
+}

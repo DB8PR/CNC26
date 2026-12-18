@@ -1,0 +1,5 @@
+2026-12-11 17:47:31
+System.Exception: Pause verändert Position oder schaltet Spindel aus
+   at AutomatikPruefung.Fordern(Boolean ok, String text) in E:\OneDrive - JGU\onedrive\aktuelle Projekte -in Arbeit-\CNC26\VB.NET\.pruefung\AutomatikPruefung.cs:line 59
+   at AutomatikPruefung.Pruefen(String pfad) in E:\OneDrive - JGU\onedrive\aktuelle Projekte -in Arbeit-\CNC26\VB.NET\.pruefung\AutomatikPruefung.cs:line 174
+   at Pruefung.Main(String[] args) in E:\OneDrive - JGU\onedrive\aktuelle Projekte -in Arbeit-\CNC26\VB.NET\.pruefung\Program.cs:line 18

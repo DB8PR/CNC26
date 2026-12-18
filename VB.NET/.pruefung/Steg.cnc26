@@ -1,0 +1,79 @@
+{
+  "Format": "CNC26",
+  "Version": 1,
+  "Quelle": "",
+  "QuelleUtc": "0001-01-01T00:00:00",
+  "QuelleHash": "",
+  "Original": "",
+  "Koordinaten": [
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 0,
+      "Y1": 0,
+      "X2": 20,
+      "Y2": 20
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 20,
+      "Y1": 20,
+      "X2": 60,
+      "Y2": 20
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 60,
+      "Y1": 20,
+      "X2": 60,
+      "Y2": 60
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 60,
+      "Y1": 60,
+      "X2": 20,
+      "Y2": 60
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 20,
+      "Y1": 60,
+      "X2": 20,
+      "Y2": 20
+    }
+  ],
+  "Stege": [
+    {
+      "Kontur": 1,
+      "Anteil": 0.125,
+      "Breite": 2
+    },
+    {
+      "Kontur": 1,
+      "Anteil": 0.125,
+      "Breite": 2
+    }
+  ],
+  "Folge": [],
+  "Gruppen": [],
+  "Einzeln": [],
+  "FraeserD": 2,
+  "VorschauTempo": 25,
+  "Fahrwerte": null,
+  "GespeichertUtc": "2026-11-13T05:15:37.4910662Z"
+}

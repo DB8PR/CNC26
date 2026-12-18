@@ -1,0 +1,299 @@
+Imports System.ComponentModel
+Imports Microsoft.Win32
+Imports CNC26.Core
+Imports System.Text.Json
+' Unterreiter bearbeiten denselben Datenstamm. Bestätigte Änderungen werden automatisch gespeichert.
+Partial Public Class EinstPanel
+    Inherits UserControl
+    Public Event WerkzeugNeu(Durchmesser As Double)
+    Public Event WerkzeugWegeNeu()
+    Public Event AnsichtNeu(Daten As AnzeigeDaten)
+    Public Event TempoNeu(Tempo As Double)
+    Public Event FahrtNeu(Werte As FahrTempo)
+    Public Event RahmenNeu(Breite As Double, Hoehe As Double, RasterMm As Double, RasterAn As Boolean)
+    Public Event SpeicherHinweis(Text As String)
+    Public Event SchliessenWunsch()
+    Private ReadOnly GrundPfad As String
+    Private ReadOnly RegFahrt As String
+    Private ReadOnly GZahlen As New List(Of NumericUpDown)
+    Friend ReadOnly FahrtLeiste As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .WrapContents = False}
+    Private GrundFahrt As FahrTempo
+    Private FahrtBindet As Boolean
+    Private Daten As New Maschinendaten()
+    Private GrundDurchmesser As Double = Daten.FraeserD, GrundTempo As Double = Daten.VorschauTempo
+    Private Const REG_ANSICHT As String = "Software\Bork\CNC26\Ansicht"
+    Private LetzDurchmesser As Double = 2
+    Private ReadOnly Reiter As New TabControl With {.Dock = DockStyle.Fill, .Multiline = True}
+    Private ReadOnly Felder As New List(Of PropertyGrid)
+    Private ReadOnly Meldung As New Label With {.Dock = DockStyle.Fill, .Text = "Änderungen werden automatisch gespeichert. Esc führt zurück zur Zeichnung.", .AutoSize = True}
+    Public Sub New(Optional Dateipfad As String = Nothing, Optional FahrtRegPfad As String = "Software\Bork\CNC26")
+        GrundPfad = If(Dateipfad, GrundDaten.Dateipfad)
+        RegFahrt = FahrtRegPfad
+        Dock = DockStyle.Fill
+        Dim Aufbau As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 3, .Padding = New Padding(8)}
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 40))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 50))
+        ReiterNeu("Kommunikation", "01 Kommunikation")
+        ReiterNeu("Achsen", "02 Achsen")
+        ReiterNeu("Arbeitsbereich", "08 Arbeitsbereich", BereichLeisteBauen())
+        FahrtLeisteBauen()
+        ZLeisteBauen()
+        ReiterNeu("Spindel", "04 Spindel")
+        ReiterNeu("Werkzeug", "05 Werkzeug")
+        ReiterNeu("Darstellung", "")
+        ReiterNeu("Vorschau", "07 Vorschau")
+        EinstBinden()
+        Aufbau.Controls.Add(Reiter, 0, 0)
+        Dim Knopfleiste As New FlowLayoutPanel With {.Dock = DockStyle.Fill}
+        Dim BtnSchliessen As New Button With {.Text = "Einstellungen schließen", .AutoSize = True}
+        AddHandler BtnSchliessen.Click, Sub() RaiseEvent SchliessenWunsch()
+        Knopfleiste.Controls.Add(BtnSchliessen)
+        Aufbau.Controls.Add(Knopfleiste, 0, 1)
+        Aufbau.Controls.Add(Meldung, 0, 2)
+        Controls.Add(Aufbau)
+        ReiterLaden()
+        StammLaden()
+        FahrtGrundLaden()
+        ZGrundLaden()
+        AddHandler Reiter.SelectedIndexChanged, Sub() ReiterMerken()
+    End Sub
+    Private Sub FahrtLeisteBauen()
+        Dim Namen = {"G1 Leerfahrt", "G2 Fräsen XY", "G3 Zustellung Z"}
+        For Index = 0 To Namen.Length - 1
+            Dim Zahl As New NumericUpDown With {.Minimum = FahrTempo.Min, .Maximum = FahrTempo.Max, .Increment = 100, .Width = 85, .AccessibleName = Namen(Index)}
+            FahrtLeiste.Controls.Add(New Label With {.Text = Namen(Index), .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
+            FahrtLeiste.Controls.Add(Zahl)
+            GZahlen.Add(Zahl)
+            AddHandler Zahl.ValueChanged, AddressOf FahrtGeaendert
+        Next
+    End Sub
+    Private Sub FahrtGrundLaden()
+        GrundFahrt = New FahrTempo()                                                              ' Ohne Registryeintrag mit 35000 beginnen.
+        Try
+            Using Reg = Registry.CurrentUser.OpenSubKey(RegFahrt)
+                Dim Json = TryCast(Reg?.GetValue("Fahrwerte"), String)
+                If Json IsNot Nothing Then
+                    Dim Werte = JsonSerializer.Deserialize(Of FahrTempo)(Json)
+                    If Werte IsNot Nothing AndAlso Werte.Gueltig(UShort.MaxValue) Then GrundFahrt = Werte
+                End If
+                If Json Is Nothing AndAlso GrundPfad = GrundDaten.Dateipfad Then FahrtGrundSpeichern()
+            End Using
+        Catch Fehler As Exception When TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException OrElse TypeOf Fehler Is JsonException
+            Meldung.Text = "Geschwindigkeitsgrundwerte: " & Fehler.Message
+        End Try
+        ProjektFahrtSetzen(Nothing)
+        GrundFahrt = FahrtLesen()
+        Dim Geaendert = Daten.G1 <> GrundFahrt.G1 OrElse Daten.G2 <> GrundFahrt.G2 OrElse Daten.G3 <> GrundFahrt.G3
+        Daten.G1 = GrundFahrt.G1 : Daten.G2 = GrundFahrt.G2 : Daten.G3 = GrundFahrt.G3
+        If Geaendert AndAlso GrundPfad = GrundDaten.Dateipfad Then EinstSpeichern("Geschwindigkeitsgrundwerte")
+    End Sub
+    Private Sub FahrtGrundSpeichern()
+        Using Reg = Registry.CurrentUser.CreateSubKey(RegFahrt)
+            Reg.SetValue("Fahrwerte", JsonSerializer.Serialize(GrundFahrt), RegistryValueKind.String)
+        End Using
+    End Sub
+    Public Sub ProjektFahrtSetzen(Werte As FahrTempo)
+        Werte = If(Werte, GrundFahrt)
+        FahrtBindet = True
+        Try
+            Dim Ladewerte = {Werte.G1, Werte.G2, Werte.G3}
+            For Index = 0 To GZahlen.Count - 1
+                GZahlen(Index).Value = Math.Clamp(Ladewerte(Index), FahrTempo.Min, FahrTempo.Max)
+            Next
+        Finally
+            FahrtBindet = False
+        End Try
+    End Sub
+    Public Function FahrtLesen() As FahrTempo
+        Return New FahrTempo With {.G1 = CInt(GZahlen(0).Value), .G2 = CInt(GZahlen(1).Value), .G3 = CInt(GZahlen(2).Value)}
+    End Function
+    Private Sub FahrtGeaendert(Sender As Object, E As EventArgs)
+        If FahrtBindet Then Return
+        Dim Zahl = DirectCast(Sender, NumericUpDown)
+        Select Case GZahlen.IndexOf(Zahl)
+            Case 0 : GrundFahrt.G1 = CInt(Zahl.Value)
+            Case 1 : GrundFahrt.G2 = CInt(Zahl.Value)
+            Case 2 : GrundFahrt.G3 = CInt(Zahl.Value)
+        End Select
+        Try
+            FahrtGrundSpeichern()
+        Catch Fehler As Exception When TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException
+            Meldung.Text = "Geschwindigkeitsgrundwerte NICHT gespeichert: " & Fehler.Message
+            RaiseEvent SpeicherHinweis(Meldung.Text)
+        End Try
+        RaiseEvent FahrtNeu(FahrtLesen())
+    End Sub
+    Protected Overrides Sub Dispose(disposing As Boolean)
+        If disposing Then FahrtLeiste.Dispose() : ZLeiste.Dispose()
+        MyBase.Dispose(disposing)
+    End Sub
+    Private Sub ReiterLaden()
+        Try
+            Using Reg As RegistryKey = Registry.CurrentUser.OpenSubKey(REG_ANSICHT)
+                Dim Titel As String = TryCast(Reg?.GetValue("EinstReiter"), String)
+                For Each Seite As TabPage In Reiter.TabPages
+                    If Seite.Text = Titel Then
+                        Reiter.SelectedTab = Seite
+                        Exit For
+                    End If
+                Next
+            End Using
+        Catch Fehler As Exception When TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException
+            Meldung.Text = "Der zuletzt gewählte Einstellungsreiter konnte nicht geladen werden."
+        End Try
+    End Sub
+    Private Sub ReiterMerken()
+        If Reiter.SelectedTab Is Nothing Then Return
+        Try
+            Using Reg As RegistryKey = Registry.CurrentUser.CreateSubKey(REG_ANSICHT)
+                Reg.SetValue("EinstReiter", Reiter.SelectedTab.Text, RegistryValueKind.String)           ' Namen statt Nummer speichern, damit die Reihenfolge geändert werden kann.
+            End Using
+        Catch Fehler As Exception When TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException
+            Meldung.Text = "Der gewählte Einstellungsreiter konnte nicht gespeichert werden."
+        End Try
+    End Sub
+    Private Sub ReiterNeu(Titel As String, Gruppe As String, Optional Kopf As Control = Nothing)
+        Dim Seite As New TabPage(Titel)
+        Dim Werte As New PropertyGrid With {.Dock = DockStyle.Fill, .ToolbarVisible = False, .PropertySort = PropertySort.NoSort, .Tag = Gruppe}
+        If Gruppe <> "" Then Werte.BrowsableAttributes = New AttributeCollection(BrowsableAttribute.Yes, New CategoryAttribute(Gruppe))
+        AddHandler Werte.PropertyValueChanged, Sub(Sender, E)
+                                                       Select Case E.ChangedItem.PropertyDescriptor?.Name
+                                                           Case NameOf(Maschinendaten.FraeserD) : GrundDurchmesser = Daten.FraeserD
+                                                           Case NameOf(Maschinendaten.VorschauTempo) : GrundTempo = Daten.VorschauTempo
+                                                       End Select
+                                                       EinstSpeichern("Grundeinstellungen")
+                                                       Werte.Refresh()
+                                                       AnzeigeAkt()
+                                                       If E.ChangedItem.PropertyDescriptor?.Name = NameOf(Maschinendaten.WerkzeugHub) OrElse E.ChangedItem.PropertyDescriptor?.Name = NameOf(Maschinendaten.WerkzeugAbsenkung) Then RaiseEvent WerkzeugWegeNeu()
+                                                   End Sub
+        If Gruppe = "08 Arbeitsbereich" Then BereichFelder = Werte
+        Seite.Controls.Add(Werte)
+        If Kopf IsNot Nothing Then Seite.Controls.Add(Kopf)
+        Felder.Add(Werte)
+        Reiter.TabPages.Add(Seite)
+    End Sub
+    Private Sub EinstBinden()
+        For Each Werte In Felder
+            Werte.SelectedObject = If(CStr(Werte.Tag) = "", CType(Daten.Anzeige, Object), Daten)       ' Farben direkt zeigen; andere Reiter nach Kategorie filtern.
+        Next
+    End Sub
+    Private Sub AnzeigeAkt()
+        RahmenMelden()
+        RaiseEvent TempoNeu(Daten.VorschauTempo)
+        RaiseEvent AnsichtNeu(Daten.Anzeige)
+        If Daten.FraeserD <> LetzDurchmesser Then
+            LetzDurchmesser = Daten.FraeserD
+            RaiseEvent WerkzeugNeu(Daten.FraeserD)
+        End If
+    End Sub
+    Public ReadOnly Property HandGkw As Integer
+        Get
+            Return Daten.HandGkw
+        End Get
+    End Property
+    Public ReadOnly Property HandSchritte As Integer
+        Get
+            Return Daten.HandSchritte
+        End Get
+    End Property
+    Friend Function AchsWerte() As (X As Double, Y As Double, UmkehrX As Boolean, UmkehrY As Boolean)
+        Return (Daten.SchritteX, Daten.SchritteY, Daten.UmkehrX, Daten.UmkehrY)
+    End Function
+    Friend Function ZFaktor() As Double
+        If Not Double.IsFinite(Daten.SchritteZ) OrElse Daten.SchritteZ <= 0 Then Throw New InvalidOperationException("Unter Einstellungen → Achsen Z in Schritte/mm eintragen.")
+        Return If(Daten.UmkehrZ, -Daten.SchritteZ, Daten.SchritteZ)
+    End Function
+    Friend ReadOnly Property ZVerfahrweg As Double
+        Get
+            Return Daten.WegZ
+        End Get
+    End Property
+    Friend ReadOnly Property SpindelVorlauf As Double
+        Get
+            Return Daten.Spindelanlauf
+        End Get
+    End Property
+    Public Function StegVorgabe() As Double
+        Return Daten.StegBreite
+    End Function
+    Public ReadOnly Property VerbPort As String
+        Get
+            Return Daten.Port
+        End Get
+    End Property
+    Public ReadOnly Property VerbBaud As Integer
+        Get
+            Return Daten.Baudrate
+        End Get
+    End Property
+    Public Sub VerbMerken(Port As String, Baudrate As Integer)
+        Daten.Port = Port : Daten.Baudrate = Baudrate
+        Felder.ForEach(Sub(Feld) Feld.Refresh())
+        Meldung.Text = "Verwendete Schnittstelle übernommen."
+    End Sub
+    Public Function RasterWeite() As Double
+        Return Daten.RasterMm
+    End Function
+    Public Sub RasterWeiteSetzen(Weite As Double)
+        If Daten.RasterMm = Weite Then Return
+        Daten.RasterMm = Weite
+        EinstSpeichern("Raster")
+        Felder.ForEach(Sub(Feld) Feld.Refresh())
+        AnzeigeAkt()
+    End Sub
+    Public Sub Aktualisieren()
+        AnzeigeAkt()
+    End Sub
+    Public Sub RasterSetzen(Sichtbar As Boolean)
+        If Daten.RasterAn = Sichtbar Then Return
+        Daten.RasterAn = Sichtbar
+        EinstSpeichern("Raster")
+        Felder.ForEach(Sub(Feld) Feld.Refresh())
+        AnzeigeAkt()
+    End Sub
+    Private Sub StammLaden()
+        Try
+            If IO.File.Exists(GrundPfad) Then
+                Daten = GrundDaten.Laden(GrundPfad)
+            Else
+                If GrundPfad <> GrundDaten.Dateipfad Then Return
+                Using Reg As RegistryKey = Registry.CurrentUser.OpenSubKey(REG_ANSICHT)
+                    Dim Stamm As String = TryCast(Reg?.GetValue("DatenPfad"), String)
+                    If String.IsNullOrWhiteSpace(Stamm) Then Stamm = "HKEY_CURRENT_USER\Software\Bork\CNC26"
+                    Using Alt As RegistryKey = Registry.CurrentUser.OpenSubKey(Stamm.Substring("HKEY_CURRENT_USER\".Length))
+                        If Alt?.GetValue("CNC26.Maschinenstamm.V1") Is Nothing Then Return
+                    End Using
+                    Daten = RegistryDaten.Laden(Stamm)
+                    GrundDaten.Speichern(Daten, GrundPfad)                                            ' Vorhandenen Datenstamm einmalig übernehmen.
+                End Using
+            End If
+            GeladenBinden()
+        Catch Fehler As Exception When TypeOf Fehler Is ArgumentException OrElse TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is IO.InvalidDataException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException OrElse TypeOf Fehler Is System.Text.Json.JsonException
+            Meldung.Text = "Einstellungsstamm nicht geladen: " & Fehler.Message
+        End Try
+    End Sub
+    Public Sub ProjektWerte(Durchmesser As Double, Tempo As Double)
+        Daten.FraeserD = Durchmesser
+        Daten.VorschauTempo = Tempo
+        EinstBinden()
+        AnzeigeAkt()
+    End Sub
+    Private Sub GeladenBinden()
+        GrundDurchmesser = Daten.FraeserD : GrundTempo = Daten.VorschauTempo
+        EinstBinden()
+    End Sub
+    Private Sub EinstSpeichern(Titel As String)
+        Dim Durchmesser = Daten.FraeserD, Tempo = Daten.VorschauTempo
+        Try
+            Daten.FraeserD = GrundDurchmesser : Daten.VorschauTempo = GrundTempo                         ' Werkstückwerte nur bei bewusster Änderung als Grundwerte speichern.
+            GrundDaten.Speichern(Daten, GrundPfad)
+            Meldung.Text = Titel & " automatisch gespeichert."
+        Catch Fehler As Exception When TypeOf Fehler Is IO.IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is System.Security.SecurityException OrElse TypeOf Fehler Is ArgumentException
+            Meldung.Text = Titel & " NICHT gespeichert: " & Fehler.Message
+        Finally
+            Daten.FraeserD = Durchmesser : Daten.VorschauTempo = Tempo
+        End Try
+        RaiseEvent SpeicherHinweis(Meldung.Text)
+    End Sub
+End Class

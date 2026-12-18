@@ -1,0 +1,176 @@
+{
+  "Format": "CNC26",
+  "Version": 1,
+  "Quelle": "",
+  "QuelleUtc": "0001-01-01T00:00:00",
+  "QuelleHash": "",
+  "Original": "",
+  "Koordinaten": [
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 0,
+      "Y1": 0,
+      "X2": 10,
+      "Y2": 10
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 10,
+      "Y1": 10,
+      "X2": 110,
+      "Y2": 10
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 110,
+      "Y1": 10,
+      "X2": 110,
+      "Y2": 110
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 110,
+      "Y1": 110,
+      "X2": 10,
+      "Y2": 110
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 10,
+      "Y1": 110,
+      "X2": 10,
+      "Y2": 10
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 0,
+      "Y1": 0,
+      "X2": 30,
+      "Y2": 30
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 30,
+      "Y1": 30,
+      "X2": 50,
+      "Y2": 30
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 50,
+      "Y1": 30,
+      "X2": 50,
+      "Y2": 50
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 50,
+      "Y1": 50,
+      "X2": 30,
+      "Y2": 50
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 30,
+      "Y1": 50,
+      "X2": 30,
+      "Y2": 30
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 0,
+      "Fraesen": false,
+      "X1": 0,
+      "Y1": 0,
+      "X2": 140,
+      "Y2": 20
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 140,
+      "Y1": 20,
+      "X2": 170,
+      "Y2": 20
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 170,
+      "Y1": 20,
+      "X2": 170,
+      "Y2": 50
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 170,
+      "Y1": 50,
+      "X2": 140,
+      "Y2": 50
+    },
+    {
+      "Haltesteg": false,
+      "Neu": false,
+      "Korrektur": 3,
+      "Fraesen": true,
+      "X1": 140,
+      "Y1": 50,
+      "X2": 140,
+      "Y2": 20
+    }
+  ],
+  "Stege": [],
+  "Folge": [
+    3,
+    2,
+    1
+  ],
+  "Gruppen": [],
+  "Einzeln": [],
+  "FraeserD": 2,
+  "VorschauTempo": 25,
+  "Fahrwerte": {
+    "G1": 63000,
+    "G2": 50000,
+    "G3": 40000
+  },
+  "GespeichertUtc": "2026-11-13T05:15:38.4856327Z"
+}

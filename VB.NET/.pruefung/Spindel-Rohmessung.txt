@@ -1,0 +1,15 @@
+﻿Rohmessung COM14, 128000 Baud, 01.11.2026
+Es wurden ausschließlich ID und SPINDEL? gesendet, keine Schaltbefehle.
+
+TX ID::::::<LF>
+RX beim Lesen nach 83 ms: ID:CNC26:7029:IT-BORK:0.1.3:OK:<CR><LF>
+HEX 49443A434E4332363A373032393A49542D424F524B3A302E312E333A4F4B3A0D0A
+
+TX SPINDEL?::::::<LF>
+RX beim Lesen nach 15 ms: SPINDEL?:1:<04><05><04>::<04>::<CR><LF>
+HEX 5350494E44454C3F3A313A0405043A3A043A3A0D0A
+
+Die Spindelmeldung kommt innerhalb des Abfragefensters. In zwei als leer
+vorgesehenen Reservefeldern stehen unsichtbare C0-Steuerzeichen. Die vorherige
+VB-Prüfung auf exakt leere Strings verwarf deshalb die gültige K1-Angabe.
+Die zuvor vermutete Verspätung war nicht die Ursache dieses Hardwarefalls.
