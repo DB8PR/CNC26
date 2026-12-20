@@ -56,7 +56,7 @@ Public NotInheritable Class FormVerbindung
         Beschaeftigt = True : Bedienung() : Status.Text = "Maschinen werden gesucht …"
         Try
             Dim Ports = Await Task.Run(PortSuche)
-            Dim Ergebnis = Await Verbindung.SuchenAsync(Ports, Baud)
+            Dim Ergebnis = Await Verbindung.SuchenMitAltAsync(Ports, Baud)
             FundeAnzeigen(Ergebnis)
         Catch Fehler As Exception
             Status.Text = "Suche nicht möglich: " & Fehler.Message

@@ -60,6 +60,21 @@ static class VerbindungsPruefung {
     Fordern(funde.Count==1&&spaet.Versuche==2,"Zweiter Versuch findet Maschine nicht");
     await verb.AuswaehlenAsync(funde[0]);Fordern(spaet.Versuche==2,"Dritte ID bei Auswahl gesendet");
    }
+   var neuFw=new TestPort(Id);var still=new TestPort("");
+   using(var verb=new MaschinenVerb((name,baud)=>baud==115200?neuFw:still)){
+    var funde=await verb.SuchenMitAltAsync(new[]{"COM14"},128000);
+    Fordern(funde.Count==1&&funde[0].Baudrate==115200,"Ausweichbaudrate 115200 nicht gefunden");
+   }
+   var altFw=new TestPort(Id);var still2=new TestPort("");
+   using(var verb=new MaschinenVerb((name,baud)=>baud==128000?altFw:still2)){
+    var funde=await verb.SuchenMitAltAsync(new[]{"COM14"},115200);
+    Fordern(funde.Count==1&&funde[0].Baudrate==128000,"Ausweichbaudrate 128000 nicht gefunden");
+   }
+   var keine=new TestPort("");int versuche=0;
+   using(var verb=new MaschinenVerb((name,baud)=>{versuche++;return keine;})){
+    var funde=await verb.SuchenMitAltAsync(new[]{"COM14"},115200);
+    Fordern(funde.Count==0&&versuche==2,"Suche ohne Maschine probiert nicht genau zwei Baudraten: "+versuche);
+   }
    var entfernt=new TestPort(Id);
    using(var verb=new MaschinenVerb((name,baud)=>entfernt)){
     var funde=await verb.SuchenAsync(new[]{"COM14"},128000);

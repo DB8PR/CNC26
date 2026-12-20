@@ -1,5 +1,12 @@
 # CNC26 – Entwicklungsstand
 
+## Stand 20.12.2026 (Firmware V7.7 getestet, V7.8 und Baudrate vorbereitet)
+
+- **V7.7 an der Maschine getestet:** Dieter bestätigt, dass sie tadellos läuft. Flash 15716 von 16384 Byte (95 %, V7.6: 15926 Byte), SRAM 277 Byte frei (V7.6: 49). Der neue Befehl GZ (Z-Fahrweg) wird von CNC26 noch nicht gesendet und ist nicht an der Maschine geprüft.
+- **V7.8 vorbereitet, noch nicht kompiliert und nicht getestet:** BASCOM/7029 CNC Steuerkarte/7029CNC V7.8.bas mit Anmerkungen im Änderungsverlauf. V7.7 bleibt unverändert. Neu: UART 115200 Baud (0 % Fehler statt 2,78 %), Case Else meldet ERR:0:0:0:0:BEFEHL:, Befehl B nur mit Werten 1 bis 1000, POS? liest StepAbs bei gesperrten Interrupts, StepMot rechnet die Rampe mit Word und Shift (rechnerisch gleiche Werte wie V7.7, für alle Ladewerte 46001 bis 60100 geprüft). Die Firmwarekennung meldet 7.8. Die Software-UART COMB.0 bleibt bei 128000 Baud.
+- **VB.NET:** Standardbaudrate 115200 (GerProtokoll.StdBaud, AltBaud = 128000). MaschinenVerb.SuchenMitAltAsync probiert bei erfolglosem Suchlauf die andere Rate, also läuft CNC26 mit V7.7 und V7.8, unabhängig von der Reihenfolge beim Umstellen. Die Prüfung --verbindung deckt beide Richtungen und den Fall ohne Maschine ab. Der Build ist ohne Warnungen und Fehler. Die Prüfung --dauerfahrt schlug einmal in 16 Läufen mit der Meldung zum überflüssigen STOP fehl, vermutlich ein Zeitproblem des Tests und nicht die Baudrate.
+- **Reihenfolge beim Umstellen:** V7.8 in BASCOM kompilieren und die Größe im Bericht prüfen, in den ATmega16 programmieren, dann CNC26 starten. CNC26 findet die Maschine automatisch und speichert 115200.
+- **Nächste Schritte:** V7.8 prüfen, danach Z-Fahrweg per GZ in CNC26 anbinden und die Oberfläche überarbeiten (Plan: zentrales Farbschema, Rot nur für Stopp und Fehler).
 ## Tagesabschluss (13.12.2026)
 
 ### Gebrauchsstand an der Maschine

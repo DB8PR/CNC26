@@ -53,7 +53,7 @@ Public Class Maschinendaten
     <Category("01 Kommunikation"), DisplayName("COM-Port")>
     Public Property Port As String = ""
     <Category("01 Kommunikation"), DisplayName("Baudrate")>
-    Public Property Baudrate As Integer = 128000
+    Public Property Baudrate As Integer = GerProtokoll.StdBaud
     <Category("02 Achsen"), DisplayName("X Schritte/mm"), Description("0 = noch nicht bestimmt.")>
     Public Property SchritteX As Double
     <Category("02 Achsen"), DisplayName("Y Schritte/mm"), Description("0 = noch nicht bestimmt.")>

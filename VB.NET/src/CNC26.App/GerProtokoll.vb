@@ -3,6 +3,8 @@ Imports System.IO
 Public NotInheritable Class GerProtokoll
     Private Sub New()
     End Sub
+    Public Const StdBaud As Integer = 115200                                                       ' Ab Firmware 7.8: 0 % Baudfehler bei 14,7456 MHz.
+    Public Const AltBaud As Integer = 128000                                                       ' Firmware bis 7.7.
     Public Shared Function Telegramm(ParamArray Felder As String()) As String
         If Felder Is Nothing OrElse Felder.Length <> 6 Then Throw New InvalidDataException("Ein Telegramm benötigt genau sechs Felder.")
         For Each Feld In Felder

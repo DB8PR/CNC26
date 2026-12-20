@@ -187,6 +187,15 @@ Partial Public NotInheritable Class MaschinenVerb
         Loop
         Return Nothing                                                                               ' Nach 100 ms gegebenenfalls genau ein weiterer Versuch.
     End Function
+    Private SucheAbbruch As Boolean
+    ' Sucht mit der gewünschten Baudrate und, wenn niemand antwortet, mit der anderen (Firmware 7.8: 115200, bis 7.7: 128000).
+    Public Async Function SuchenMitAltAsync(Ports As IEnumerable(Of String), Tempo As Integer) As Task(Of List(Of GerFund))
+        SucheAbbruch = False
+        Dim Namen = Ports.ToArray()
+        Dim Funde = Await SuchenAsync(Namen, Tempo).ConfigureAwait(False)
+        If Funde.Count = 0 AndAlso Not SucheAbbruch Then Funde = Await SuchenAsync(Namen, If(Tempo = GerProtokoll.StdBaud, GerProtokoll.AltBaud, GerProtokoll.StdBaud)).ConfigureAwait(False)
+        Return Funde
+    End Function
     Public Async Function AuswaehlenAsync(Fund As GerFund) As Task(Of Boolean)
         Await Sperre.WaitAsync().ConfigureAwait(False)
         Try
@@ -618,7 +627,7 @@ Partial Public NotInheritable Class MaschinenVerb
     End Function
     Public Sub Abbrechen()
         SyncLock Zustand
-            Abbruch?.Cancel()
+            SucheAbbruch = True : Abbruch?.Cancel()
         End SyncLock
     End Sub
     Public Sub FundeFreigeben()

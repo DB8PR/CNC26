@@ -3,7 +3,7 @@
 Public NotInheritable Class VerbZuordnung
     Private Const RegPfad As String = "Software\Bork\CNC26\Verbindung"
     Public Property Port As String = ""
-    Public Property Baudrate As Integer = 128000
+    Public Property Baudrate As Integer = GerProtokoll.StdBaud
     Public Property Typ As String = ""
     Public Property Model As String = ""
     Public Property Hersteller As String = ""
@@ -12,7 +12,7 @@ Public NotInheritable Class VerbZuordnung
             If Reg Is Nothing Then Return Nothing
             Dim Wert As New VerbZuordnung With {.Port = CStr(Reg.GetValue("Port", "")), .Typ = CStr(Reg.GetValue("Typ", "")), .Model = CStr(Reg.GetValue("Model", "")), .Hersteller = CStr(Reg.GetValue("Hersteller", ""))}
             Dim Baud As Integer
-            If Integer.TryParse(Convert.ToString(Reg.GetValue("Baudrate", 128000)), Baud) AndAlso Baud > 0 Then Wert.Baudrate = Baud
+            If Integer.TryParse(Convert.ToString(Reg.GetValue("Baudrate", GerProtokoll.StdBaud)), Baud) AndAlso Baud > 0 Then Wert.Baudrate = Baud
             Return Wert
         End Using
     End Function

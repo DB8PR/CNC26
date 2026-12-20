@@ -33,7 +33,7 @@ Partial Public Class Form1
         Try
             Dim Zuordnung = VerbZuordnung.Laden()
             Dim Tempo = If(Zuordnung Is Nothing, EinstWerte.VerbBaud, Zuordnung.Baudrate)
-            Dim Funde = Await Verbindung.SuchenAsync(IO.Ports.SerialPort.GetPortNames(), Tempo)
+            Dim Funde = Await Verbindung.SuchenMitAltAsync(IO.Ports.SerialPort.GetPortNames(), Tempo)
             If IsDisposed OrElse Disposing Then Return
             Dim Fund = If(Zuordnung Is Nothing, Nothing, Zuordnung.Finden(Funde))
             If Fund IsNot Nothing AndAlso Await Verbindung.AuswaehlenAsync(Fund) Then

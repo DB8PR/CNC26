@@ -1,6 +1,6 @@
 ﻿# CNC26 – automatische Maschinensuche
 
-Stand 01.11.2026. CNC26 sucht beim Programmstart selbstständig nach angeschlossenen Maschinen. Die Baudrate beträgt zunächst 128000 Baud und wird aus der gespeicherten Zuordnung beziehungsweise den vorhandenen Einstellungen übernommen.
+Stand 01.11.2026. CNC26 sucht beim Programmstart selbstständig nach angeschlossenen Maschinen. Die Baudrate beträgt ab Firmware 7.8 115200 Baud (bis 7.7: 128000) und wird aus der gespeicherten Zuordnung beziehungsweise den vorhandenen Einstellungen übernommen. Antwortet bei der gewünschten Rate keine Maschine, probiert CNC26 einmal die andere Rate; die erfolgreiche Rate wird mit der Zuordnung gespeichert.
 
 ## Bedienung
 
