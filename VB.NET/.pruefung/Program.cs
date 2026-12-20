@@ -8,6 +8,7 @@ using CNC26.Core;
 class Pruefung {
  [STAThread] static int Main(string[] args) {
   try {
+   Environment.SetEnvironmentVariable("CNC26_DATEN",Path.Combine(Path.GetTempPath(),"CNC26Pruefung")); // Echte Einstellungen in %AppData% bleiben unberührt.
    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
    if(Array.IndexOf(args,"--spindel")>=0){SpindelPruefung.Pruefen();return 0;}
    if(Array.IndexOf(args,"--verbindung")>=0){VerbindungsPruefung.Pruefen();return 0;}

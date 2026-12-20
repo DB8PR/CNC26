@@ -220,7 +220,7 @@ Partial Public Class Form1
         StdVerb.ToolTipText = "Automatisch nach CNC26-Geräten suchen."
         If Verbindung.IstVerbunden Then
             Dim Ger = Verbindung.Kennung
-            StdVerb.Text = $"Maschine: {Verbindung.Port} · {Ger.Typ} {Ger.Model}"
+            StdVerb.Text = $"Maschine: {Verbindung.Port} · {Ger.Typ} {Ger.Model} · FW {Ger.Firmware}"
             StdVerb.ToolTipText = $"{Ger.Hersteller} · Firmware {Ger.Firmware} · {Verbindung.Baudrate} Baud"
             If Not VerbBeschaeftigt Then VerbTimer.Start()
         End If

@@ -11,6 +11,7 @@ Partial Public Class Form1
     Private FraeserD As Double = 2
     Private ReadOnly Quelldaten As New TextBox With {.Multiline = True, .ReadOnly = True, .Dock = DockStyle.Fill, .ScrollBars = ScrollBars.Both, .WordWrap = False}
     Private ReadOnly StdDatei As New ToolStripStatusLabel("Keine Datei geladen")
+    Private ReadOnly StdVersion As New ToolStripStatusLabel("VB-Stand " & IO.File.GetLastWriteTime(Reflection.Assembly.GetExecutingAssembly().Location).ToString("dd.MM.yyyy HH:mm")) With {.BorderSides = ToolStripStatusLabelBorderSides.Left, .ToolTipText = "Zeitpunkt, zu dem dieses Programm gebaut wurde."}
     Private OrigDaten As Byte() = Array.Empty(Of Byte)() ' Unveränderte Quelldatei für den späteren Import erhalten.
     Private LetzOrdner As String = ""
     Public Sub New()
@@ -76,6 +77,7 @@ Partial Public Class Form1
         StdDatei.Spring = True
         StdDatei.TextAlign = ContentAlignment.MiddleRight
         StdStatus.Items.Add(StdDatei)
+        StdStatus.Items.Add(StdVersion)
         Dim Zeichenfeld As New Panel With {.Dock = DockStyle.Fill, .BackColor = Color.White}
         Dim Zeichnung As New Panel With {.Dock = DockStyle.Fill}
         Zeichnung.Controls.Add(Bild)

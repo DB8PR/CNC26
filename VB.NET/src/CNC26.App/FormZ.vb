@@ -40,9 +40,21 @@ Partial Public Class Form1
         AddHandler BtnJustageStopp.Click, AddressOf JustageStoppen
         AddHandler BtnBereichStopp.Click, AddressOf JustageStoppen
         AddHandler BtnWerkzeug.Click, AddressOf WerkzeugKlick
-        AddHandler BtnZNull.Click, Async Sub() Await ZFahren(True)
+        AddHandler BtnZNull.Click, AddressOf ZNullKlick
         AddHandler EinstWerte.WerkzeugWegeNeu, AddressOf WerkzeugTippAkt
         AddHandler EinstWerte.ZNeu, AddressOf ZGeaendert
+    End Sub
+    Private Async Sub ZNullKlick(Sender As Object, E As EventArgs)
+        If Verbindung.ZBereit Then                                                                
+' Z-Null steht schon: erst fragen, ein Klick darf es nicht stumm ändern.
+            Dim Erneut As New TaskDialogButton("Erneut kalibrieren")
+            Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = "Null ist bereits gesetzt.", .Icon = TaskDialogIcon.Information, .AllowCancel = True,
+                .Text = "Zum erneuten Kalibrieren muss der Fräser gerade die Materialoberfläche berühren (tangieren)."}
+            Seite.Buttons.Add(TaskDialogButton.OK)
+            Seite.Buttons.Add(Erneut)
+            If TaskDialog.ShowDialog(Me, Seite) IsNot Erneut Then Return
+        End If
+        Await ZFahren(True)
     End Sub
     Private Sub JustageStoppen(Sender As Object, E As EventArgs)
         AutoAbbrechen()

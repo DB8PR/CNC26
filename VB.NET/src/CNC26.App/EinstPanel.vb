@@ -254,6 +254,7 @@ Partial Public Class EinstPanel
     End Sub
     Private Sub StammLaden()
         Try
+            If Not IO.File.Exists(GrundPfad) AndAlso GrundPfad = GrundDaten.Dateipfad AndAlso IO.File.Exists(GrundDaten.AltPfad) Then GrundDaten.Speichern(GrundDaten.Laden(GrundDaten.AltPfad), GrundPfad)   ' Alte Datei neben der Programmdatei einmalig übernehmen.
             If IO.File.Exists(GrundPfad) Then
                 Daten = GrundDaten.Laden(GrundPfad)
             Else
