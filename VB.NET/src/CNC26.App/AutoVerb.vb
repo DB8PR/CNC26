@@ -75,7 +75,7 @@ Partial Public NotInheritable Class MaschinenVerb
                     If Not AutoAnlaufWarten(CInt(Math.Ceiling(SpindelVorlauf * 1000)), Stoppen) Then Gestoppt = True : Exit For
                 End If
                 FahrtOffen = True
-                Dim Beendet = AutoSchritt(Position, Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, Oberflaeche + Ziel.Z, Ziel.Gang, GangTempo(Ziel.Gang, CNC26.Core.FahrTempo.Min), Stoppen, Bedienbar:=True, Zeitfehler:=Zeitfehler)
+                Dim Beendet = AutoSchritt(Position, Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, Oberflaeche + Ziel.Z, Ziel.Gang, GangTempo(Ziel.Gang, CNC26.Core.FahrTempo.Ersatz), Stoppen, Bedienbar:=True, Zeitfehler:=Zeitfehler)
                 If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
                 FahrtOffen = False
                 If Not Beendet Then Gestoppt = True : Exit For
@@ -85,14 +85,14 @@ Partial Public NotInheritable Class MaschinenVerb
                 Interlocked.Exchange(AutoRueckAktiv, 1)
                 RaiseEvent AutoBedienNeu()
                 FahrtOffen = True
-                If Not AutoSchritt(Position, Position.X, Position.Y, Oberflaeche + Bahn(0).Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Min), Stoppen, Zeitfehler:=Zeitfehler) Then
+                If Not AutoSchritt(Position, Position.X, Position.Y, Oberflaeche + Bahn(0).Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Ersatz), Stoppen, Zeitfehler:=Zeitfehler) Then
                     If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
                     FahrtOffen = False : Return AutoEnde.Angehalten
                 End If
                 FahrtOffen = False
                 If SpindelGestartet Then SpindelAnfordern(False, Stoppen) : SpindelGestartet = False
                 FahrtOffen = True
-                If Not AutoSchritt(Position, Ursprung.X, Ursprung.Y, Position.Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Min), Stoppen, Zeitfehler:=Zeitfehler) Then
+                If Not AutoSchritt(Position, Ursprung.X, Ursprung.Y, Position.Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Ersatz), Stoppen, Zeitfehler:=Zeitfehler) Then
                     If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
                     FahrtOffen = False : Return AutoEnde.Angehalten
                 End If

@@ -29,7 +29,7 @@ Public NotInheritable Class ZWerte
     End Function
 End Class
 Public NotInheritable Class FahrTempo
-    Public Const Min As Integer = 30000, Max As Integer = 60100
+    Public Const Min As Integer = 10000, Max As Integer = 60100, Ersatz As Integer = 30000   ' Min gilt ab Firmware 7.9; Ersatz = langsamer Standard ohne Vorgabe.
     Public Property G1 As Integer = 35000
     Public Property G2 As Integer = 35000
     Public Property G3 As Integer = 35000

@@ -63,7 +63,7 @@ Partial Public NotInheritable Class MaschinenVerb
             ZVergessen() : WerkzeugVergessen()
             Dim Zeitfehler As String = ""
             FahrtOffen = True
-            If Not AutoSchritt(Position, Position.X, Position.Y, Ziel, 1, CNC26.Core.FahrTempo.Min, Stoppen, Zeitfehler:=Zeitfehler) Then
+            If Not AutoSchritt(Position, Position.X, Position.Y, Ziel, 1, CNC26.Core.FahrTempo.Ersatz, Stoppen, Zeitfehler:=Zeitfehler) Then
                 Return If(Zeitfehler = "", "Der Hub wurde nicht bestätigt.", Zeitfehler)
             End If
             FahrtOffen = False

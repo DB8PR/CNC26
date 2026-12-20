@@ -122,10 +122,10 @@ static class AutomatikPruefung {
   Feld<List<ToolStripMenuItem>>(form,"MenuSeiten")[0].PerformClick();
   start.PerformClick();Warte(()=>diagnose.Text.Contains("roter Startpunkt bestätigt"));
   var fahrten=port.Gesendet.Where(text=>text.StartsWith("F:")).ToArray();
-  Fordern(fahrten.SequenceEqual(new[]{"F:100:400::46000::\n","F:::-1200:40000::\n","F:200:::47000::\n","F:::1200:46000::\n","F:-300:-400::46000::\n"}),"XYZ-Folge, G1/G2/G3 oder Höhenbezug falsch: "+string.Join(" | ",fahrten));
+  Fordern(fahrten.SequenceEqual(new[]{"F:100:400::46000::\n","F:::-950:46000::\n","F:::-250:40000::\n","F:200:::47000::\n","F:::1200:46000::\n","F:-300:-400::46000::\n"}),"XYZ-Folge, G1/G2/G3 oder Höhenbezug falsch: "+string.Join(" | ",fahrten));
   var alle=port.Gesendet.ToList();
   Fordern(port.Pumpe&&alle.Contains("PUMPE:0:::::\n")&&alle.IndexOf("PUMPE:0:::::\n")<alle.IndexOf("F:100:400::46000::\n"),"Roter Start bestätigt Pumpe nicht vor erster Bewegung");
-  Fordern(alle.IndexOf("SPINDEL:1:::::\n")<alle.IndexOf("F:::-1200:40000::\n")&&alle.Contains("SPINDEL:1:::::\n"),"Spindel wurde nicht vor dem Eintauchen eingeschaltet");
+  Fordern(alle.IndexOf("SPINDEL:1:::::\n")<alle.IndexOf("F:::-950:46000::\n")&&alle.Contains("SPINDEL:1:::::\n"),"Spindel wurde nicht vor dem Absenken eingeschaltet");
   Fordern(port.X==100&&port.Y==-100&&port.Z==1037&&!port.Spindel&&start.Enabled,"Rückkehr auf Überfahrhöhe oder Spindel AUS fehlt: "+$"X={port.X} Y={port.Y} Z={port.Z} Sp={port.Spindel} Start={start.Enabled} Busy={Feld<bool>(form,"VerbBeschaeftigt")} Auto={Feld<object>(form,"AutoAbbruch")!=null} "+diagnose.Text);
 
   port.Gesendet.Clear();port.Stumm=true;
@@ -138,7 +138,7 @@ static class AutomatikPruefung {
   Warte(()=>port.Gesendet.Contains("G::::45000::\n"));
   Fordern(port.Gesendet.Count(text=>text.StartsWith("F:"))==1&&!port.Gesendet.Contains("G::::48000::\n"),"Live-G startet neu oder verwendet falschen Gang");
   port.Stumm=false;port.Fertig();Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt"));
-  Fordern(port.Gesendet.Contains("F:::-1200:41000::\n")&&port.Gesendet.Contains("F:200:::48000::\n")&&port.Gesendet.Contains("F:::1200:45000::\n"),"Folgeabschnitte verwenden alte Geschwindigkeiten");
+  Fordern(port.Gesendet.Contains("F:::-950:45000::\n")&&port.Gesendet.Contains("F:::-250:41000::\n")&&port.Gesendet.Contains("F:200:::48000::\n")&&port.Gesendet.Contains("F:::1200:45000::\n"),"Folgeabschnitte verwenden alte Geschwindigkeiten");
 
   Fordern(!port.Pumpe,"Automatik hat das manuelle Ausschalten aufgehoben");
   Warte(()=>arm.Enabled);arm.PerformClick();Warte(()=>start.Enabled);

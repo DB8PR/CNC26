@@ -96,6 +96,7 @@ Partial Public Class Form1
         ZWegPruefen(Werte)
         Verbindung.ZBezugLesen(FaktorZ)
         Dim Hoch = MaschinenVerb.ZSchritte(CDbl(Werte.Ueberfahrt), FaktorZ), Tief = MaschinenVerb.ZSchritte(CDbl(Werte.Eintauchen), FaktorZ)
+        Dim Naehe = MaschinenVerb.ZSchritte(0.5, FaktorZ)                                         ' 0,5 mm über der Oberfläche endet die schnelle Anfahrt.
         Dim UmkehrY = Achsen.UmkehrY Xor If(Verbindung.Kennung?.Y0zuFahrt, False)
         Dim FaktorX = If(Achsen.UmkehrX, -Achsen.X, Achsen.X), FaktorY = If(UmkehrY, -Achsen.Y, Achsen.Y)
         Dim Ziele As New List(Of AutoZiel) From {New AutoZiel With {.Z = Hoch, .Gang = 1}}
@@ -104,6 +105,7 @@ Partial Public Class Form1
             If AutoSchritte(Weg.X1 * FaktorX) <> X OrElse AutoSchritte(Weg.Y1 * FaktorY) <> Y Then Throw New InvalidOperationException("Die Bahn ist am Startpunkt oder zwischen zwei Abschnitten unterbrochen.")
             Dim NeuZ = If(Weg.Fraesen, Tief, Hoch)
             If NeuZ <> Z Then
+                If Weg.Fraesen AndAlso Z > Naehe AndAlso Naehe > NeuZ Then Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = Naehe, .Gang = 1, .SpindelEin = True})   ' Luftweg mit G1, ab Oberfläche G3.
                 Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = NeuZ, .Gang = If(Weg.Fraesen, 3, 1), .SpindelEin = Weg.Fraesen})
                 Z = NeuZ
             End If

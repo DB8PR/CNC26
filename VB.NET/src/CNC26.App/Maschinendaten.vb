@@ -145,7 +145,7 @@ Public Class Maschinendaten
     Public Property G1 As Integer = 35000
     <Category("03 Firmware-Geschwindigkeit"), DisplayName("G2 Fräsen XY")>
     Public Property G2 As Integer = 35000
-    <Category("03 Firmware-Geschwindigkeit"), DisplayName("G3 Zustellung Z")>
+    <Category("03 Firmware-Geschwindigkeit"), DisplayName("G3 Zustellung Z"), Description("Eintauchen ab Oberfläche; kleiner = langsamer. Werte unter 30000 erst ab Firmware 7.9.")>
     Public Property G3 As Integer = 35000
     <Category("04 Spindel"), DisplayName("Anlaufzeit (s)")>
     Public Property Spindelanlauf As Double
@@ -181,7 +181,7 @@ Public Class Maschinendaten
             If Not Double.IsFinite(Wert) OrElse Wert < 0 Then Throw New ArgumentException("Maschinenwerte müssen endlich und mindestens 0 sein.")
         Next
         For Each Wert In {G1, G2, G3}
-            If Wert < 30000 OrElse Wert > 65535 Then Throw New ArgumentException("G-Werte müssen innerhalb der Firmware-Grenzen 30000 bis 65535 liegen.")
+            If Wert < CNC26.Core.FahrTempo.Min OrElse Wert > 65535 Then Throw New ArgumentException($"G-Werte müssen innerhalb der Firmware-Grenzen {CNC26.Core.FahrTempo.Min} bis 65535 liegen.")
         Next
     End Sub
 End Class

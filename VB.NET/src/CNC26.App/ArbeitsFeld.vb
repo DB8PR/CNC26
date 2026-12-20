@@ -145,6 +145,13 @@ Partial Public Class ZeichenFeld
             Grafik.DrawRectangle(Rand, A.X, A.Y, B.X - A.X, B.Y - A.Y)
         End Using
         Grafik.Restore(Alt)
+        Dim Sicht = RectangleF.Intersect(RectangleF.FromLTRB(A.X, A.Y, B.X, B.Y), New RectangleF(45, 0, Math.Max(1, ClientSize.Width - 45), Math.Max(1, ClientSize.Height - 30)))
+        If Sicht.Width > 110 AndAlso Sicht.Height > 26 Then                                      ' Nur zeigen, wenn die Ecke des Rahmens sichtbar ist.
+            Dim Txt = $"{Math.Floor(FeldX + 0.000001):0} × {Math.Floor(FeldY + 0.000001):0} mm"       ' Abgerundet, ohne Komma.
+            Using Fett As New Font(Font, FontStyle.Bold)
+                TextRenderer.DrawText(Grafik, Txt, Fett, Rectangle.Inflate(Rectangle.Round(Sicht), -6, -4), Color.DarkOliveGreen, TextFormatFlags.Right Or TextFormatFlags.Top Or TextFormatFlags.NoPadding)
+            End Using
+        End If
         Using Stift As New Pen(Color.DimGray, 1)
             Grafik.DrawLine(Stift, 45, ClientSize.Height - 28, ClientSize.Width, ClientSize.Height - 28)
             Grafik.DrawLine(Stift, 44, 0, 44, ClientSize.Height - 28)
