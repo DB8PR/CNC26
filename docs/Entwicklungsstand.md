@@ -7,6 +7,7 @@
 - **CNC26:** Einstellungen, Reiter „Pumpe“ mit den Schiebern Impulsbreite und Pause (Registry Software\Bork\CNC26\Pumpe).
 - **Pumpe in der Automatik:** läuft nur beim Fräsen (G2, G3), aus bei Leerfahrt (G1), Pause, Stopp und Ende. Von Hand AUS bleibt aus. Beim Trennen und Beenden sendet CNC26 PUMPE:0. Noch nicht an der Maschine geprüft.
 - **Z-Null beim Start:** Ist Z-Null unbekannt, fragt der rote Start zuerst, ob der Fräser noch auf Überfahrhöhe steht (Ja: Null liegt darunter, nichts wird angehoben), sonst ob er die Oberfläche berührt (Ja: hier Null, anheben). Danach beginnt der Fräslauf. Die Taste Z-Null setzen fragt immer nach der Berührung. Kein Speichern über das Programmende. Dieter am 29.12.: funktioniert an der Maschine tadellos.
+- **Ohne Maschine bedienbar:** Antippen deaktivierter Maschinenknöpfe zeigt "Dafür muss die Maschine verbunden sein." Offen: Die Pumpen-Regler (Einstellungen) lassen sich beim Fräsen nicht nutzen, weil der Seitenwechsel den Lauf abbricht.
 - **Pumpe ohne Antwort:** Am 29.12. brach ein Fräslauf an der Maschine mit "Pumpe EIN nicht bestätigt" ab, Ursache offen (Diagnosezeilen fehlen noch). Jetzt bis zu drei Versuche; danach Z auf Überfahrhöhe, Spindel und Pumpe AUS, X/Y bleiben stehen.
 - **Prüfung --automatik:** schlägt auch mit dem letzten Commit sporadisch fehl (3 von 8 Läufen), noch nicht untersucht.
 - **0,2 ms Impuls:** zurückgestellt (Dieter), Flash reicht in der V11 nicht sicher. Für die neue Steuerplatine einplanen.

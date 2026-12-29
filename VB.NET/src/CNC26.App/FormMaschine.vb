@@ -58,6 +58,52 @@ Partial Public Class Form1
             If Not IsDisposed Then VerbAnzeige()
         End Try
     End Sub
+    Friend SucheGewuenscht As Func(Of Boolean)                                                     ' Ersetzt das Hinweisfenster in der Prüfung.
+    Private Sub OhneMaschineEinrichten()
+        Dim Filter As New KlickFilter(AddressOf OhneMaschineKlick)
+        Application.AddMessageFilter(Filter)
+        AddHandler Disposed, Sub() Application.RemoveMessageFilter(Filter)
+    End Sub
+    ' Deaktivierte Elemente melden keinen Klick; die Mausmeldung kommt beim Träger darunter an.
+    Private NotInheritable Class KlickFilter
+        Implements IMessageFilter
+        Private ReadOnly Klick As Action(Of Control, Point)
+        Public Sub New(Ziel As Action(Of Control, Point))
+            Klick = Ziel
+        End Sub
+        Public Function PreFilterMessage(ByRef M As Message) As Boolean Implements IMessageFilter.PreFilterMessage
+            If M.Msg = &H202 Then                                                                  ' Linke Maustaste losgelassen.
+                Dim Traeger = Control.FromHandle(M.HWnd), Lage = M.LParam.ToInt64()
+                If Traeger IsNot Nothing Then Klick(Traeger, New Point(CShort(Lage And &HFFFF&), CShort((Lage >> 16) And &HFFFF&)))
+            End If
+            Return False
+        End Function
+    End Class
+    Private Sub OhneMaschineKlick(Traeger As Control, Ort As Point)
+        If Verbindung.IstVerbunden OrElse VerbBeschaeftigt Then Return
+        Dim Leiste = TryCast(Traeger, ToolStrip)
+        If Leiste IsNot Nothing Then
+            Dim Eintrag = Leiste.GetItemAt(Ort)
+            If Not {DirectCast(MenuAuto, ToolStripItem), BtnSignal, SpindelTaste, PumpeTaste, TreiberTaste}.Contains(Eintrag) Then Return
+            If TypeOf Leiste Is ToolStripDropDown Then DirectCast(Leiste, ToolStripDropDown).Close()
+        ElseIf Not {BtnXYNull, BtnZNull, BtnWerkzeug, BtnBereich}.Contains(TryCast(Traeger.GetChildAtPoint(Ort), Button)) Then
+            Return
+        End If
+        BeginInvoke(New Action(AddressOf OhneMaschineMelden))                                      ' Fenster erst nach der Mausmeldung öffnen.
+    End Sub
+    Private Sub OhneMaschineMelden()
+        If Verbindung.IstVerbunden OrElse VerbBeschaeftigt Then Return
+        Dim Suchen As Boolean
+        If SucheGewuenscht IsNot Nothing Then
+            Suchen = SucheGewuenscht()
+        Else
+            Dim Ja As New TaskDialogButton("Maschine suchen"), Nein As New TaskDialogButton("Schließen")
+            Dim Seite As New TaskDialogPage With {.Caption = "CNC26", .Heading = "Dafür muss die Maschine verbunden sein.", .Text = "Zeichnung, Geschwindigkeiten und Z-Werte kannst du auch ohne Maschine bearbeiten.", .Icon = TaskDialogIcon.Information, .DefaultButton = Nein, .AllowCancel = True}
+            Seite.Buttons.Add(Ja) : Seite.Buttons.Add(Nein)
+            Suchen = TaskDialog.ShowDialog(Me, Seite) Is Ja
+        End If
+        If Suchen Then VerbOeffnen(Me, EventArgs.Empty)
+    End Sub
     Private Sub VerbStatusKlick(Sender As Object, Ereignis As EventArgs)
         If Not VerbBeschaeftigt AndAlso Not Verbindung.IstVerbunden Then VerbOeffnen(Sender, Ereignis)
     End Sub

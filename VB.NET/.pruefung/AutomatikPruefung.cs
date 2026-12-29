@@ -68,8 +68,33 @@ static class AutomatikPruefung {
  static T Feld<T>(object obj,string name)=>(T)typeof(Form1).GetField(name,Privat)!.GetValue(obj)!;
  static T PanelFeld<T>(EinstPanel obj,string name)=>(T)typeof(EinstPanel).GetField(name,Privat)!.GetValue(obj)!;
  static void Ruf(Form1 form,string name,params object[] werte)=>typeof(Form1).GetMethod(name,Privat)!.Invoke(form,werte);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool PostMessage(IntPtr fenster,int meldung,IntPtr w,IntPtr l);
+ static void OhneMaschinePruefen(){
+  using var verb=new MaschinenVerb((_,_)=>new TestPort());
+  using var form=new TestForm(verb){ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,Location=new System.Drawing.Point(-3000,-3000),Size=new System.Drawing.Size(1280,800)};
+  form.Show();_=form.Handle;Ruf(form,"VerbAnzeige");Application.DoEvents();
+  int gemeldet=0;
+  typeof(Form1).GetField("SucheGewuenscht",Privat)!.SetValue(form,new Func<bool>(()=>{gemeldet++;return false;}));
+  void Tippen(Control traeger,System.Drawing.Point ort){                       // Echte Mausmeldungen: Windows leitet Klicks auf Deaktiviertes an den Träger.
+   var lage=(IntPtr)((ort.Y<<16)|(ort.X&0xFFFF));
+   PostMessage(traeger.Handle,0x202,IntPtr.Zero,lage);Application.DoEvents();Application.DoEvents();
+  }
+  foreach(var name in new[]{"BtnZNull","BtnXYNull","BtnWerkzeug"}){
+   var taste=Feld<Button>(form,name);var vorher=gemeldet;
+   Fordern(!taste.Enabled,name+" ist ohne Maschine nicht deaktiviert");
+   Tippen(taste.Parent!,new System.Drawing.Point(taste.Left+taste.Width/2,taste.Top+taste.Height/2));
+   Fordern(gemeldet==vorher+1,"Ohne Maschine fehlt der Hinweis bei "+name);
+  }
+  foreach(var name in new[]{"BtnSignal","SpindelTaste","PumpeTaste","TreiberTaste"}){
+   var eintrag=Feld<ToolStripItem>(form,name);var zahl=gemeldet;
+   Tippen(eintrag.Owner!,new System.Drawing.Point(eintrag.Bounds.Left+eintrag.Width/2,eintrag.Bounds.Top+eintrag.Height/2));
+   Fordern(gemeldet==zahl+1,"Ohne Maschine fehlt der Hinweis bei "+name);
+  }
+  form.Close();
+ }
  public static void Pruefen(string pfad){
   SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+  OhneMaschinePruefen();
   var port=new TestPort();
   using var verb=new MaschinenVerb((_,_)=>port);
   Task.Run(async()=>{var fund=await verb.SuchenAsync(new[]{"COM99"},128000);Fordern(await verb.AuswaehlenAsync(fund.Single()),"Testgerät nicht verbunden");}).GetAwaiter().GetResult();

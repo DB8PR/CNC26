@@ -177,6 +177,7 @@ Partial Public Class Form1
         If Not Verbindung.IstVerbunden Then EinstWerte.LetztenMessbereichLaden()
         EinstWerte.Aktualisieren()
         Verbindung.TempoVorgeben(EinstWerte.FahrtLesen())
+        OhneMaschineEinrichten()
         RueckNeu()
     End Sub
     Private Sub EinstSchliessen()
