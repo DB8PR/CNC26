@@ -45,7 +45,20 @@ Partial Public Class Form1
             AutoAbbrechen()
             Return
         End If
-        If Not Verbindung.ZBereit Then ZWarnungStart()
+        If Not Verbindung.ZBereit Then
+            Try
+                AutoBahn(True)                                                                   ' Erst die Bahn prüfen, dann nach Z-Null fragen.
+            Catch Fehler As Exception
+                DiagnoseEintrag("Automatik: " & Fehler.Message)
+                AutoAnzeige()
+                Return
+            End Try
+            If Not Await ZNullErfragen() Then
+                If Not IsDisposed Then ZWarnungStart() : AutoAnzeige()
+                Return
+            End If
+            If Not AutoScharf OrElse Not AutoFreigabe OrElse VerbBeschaeftigt OrElse Verbindung.Kennung IsNot Ger Then AutoAnzeige() : Return
+        End If
         Dim Abbruch As New CancellationTokenSource()
         AutoAbbruch = Abbruch
         VerbBeschaeftigt = True
@@ -89,12 +102,12 @@ Partial Public Class Form1
         End Try
         If ZHoeheOffen AndAlso AutoFreigabe AndAlso Not IsDisposed Then Await ZFahren(False)
     End Sub
-    Private Function AutoBahn() As List(Of AutoZiel)
+    Private Function AutoBahn(Optional OhneBezug As Boolean = False) As List(Of AutoZiel)
         Dim Achsen = EinstWerte.AchsWerte()
         If Not Double.IsFinite(Achsen.X) OrElse Not Double.IsFinite(Achsen.Y) OrElse Achsen.X <= 0 OrElse Achsen.Y <= 0 Then Throw New InvalidOperationException("X und Y in Schritte/mm eintragen.")
         Dim FaktorZ = EinstWerte.ZFaktor(), Werte = EinstWerte.ZLesen()
         ZWegPruefen(Werte)
-        Verbindung.ZBezugLesen(FaktorZ)
+        If Not OhneBezug Then Verbindung.ZBezugLesen(FaktorZ)
         Dim Hoch = MaschinenVerb.ZSchritte(CDbl(Werte.Ueberfahrt), FaktorZ), Tief = MaschinenVerb.ZSchritte(CDbl(Werte.Eintauchen), FaktorZ)
         Dim Naehe = MaschinenVerb.ZSchritte(0.5, FaktorZ)                                         ' 0,5 mm über der Oberfläche endet die schnelle Anfahrt.
         Dim UmkehrY = Achsen.UmkehrY Xor If(Verbindung.Kennung?.Y0zuFahrt, False)

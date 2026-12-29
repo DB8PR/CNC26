@@ -23,7 +23,8 @@ static class AutomatikPruefung {
   readonly ConcurrentQueue<string> empfang=new();
   public readonly ConcurrentQueue<string> Gesendet=new();
   public int X=100,Y=-100,Z=37;
-  public bool Fehler,Stumm,Spindel,StartSperre,Busy,StummZ,SpaetesOK,HalteRueck,StoppStumm,SpindelStumm,Pumpe,PumpeStumm;
+  public bool Fehler,Stumm,Spindel,StartSperre,Busy,StummZ,SpaetesOK,HalteRueck,StoppStumm,SpindelStumm,Pumpe,PumpeStumm,PumpeEinStumm;
+  public int PumpeVerlust;
   public int HalteTempo;
   int zielX,zielY,zielZ;bool offen;
   public void Oeffnen(){}
@@ -39,7 +40,7 @@ static class AutomatikPruefung {
     case "ID":empfang.Enqueue("CNC26:7029:73:0:0:IT-BORK:\r\n");break;
     case "SPINDEL":if(Zahl(1)==0||!StartSperre)Spindel=Zahl(1)!=0;if(!SpindelStumm)empfang.Enqueue($"SPINDEL:{(Spindel?1:0)}:0:0:0:WERT:\r\n");break;
     case "SPINDEL?":if(!SpindelStumm)empfang.Enqueue($"SPINDEL?:{(Spindel?1:0)}:0:0:0:OK:\r\n");break;
-    case "PUMPE":if(!PumpeStumm){Pumpe=Zahl(1)==1;empfang.Enqueue($"PUMPE:{(Pumpe?1:0)}:0:0:0:WERT:\r\n");}break;
+    case "PUMPE":if(Zahl(1)==1&&(PumpeEinStumm||PumpeVerlust>0)){if(PumpeVerlust>0)PumpeVerlust--;break;}if(!PumpeStumm){Pumpe=Zahl(1)==1;empfang.Enqueue($"PUMPE:{(Pumpe?1:0)}:0:0:0:WERT:\r\n");}break;
     case "PUMPE?":if(!PumpeStumm)empfang.Enqueue($"PUMPE?:{(Pumpe?1:0)}:0:0:0:OK:\r\n");break;
     case "POS?":empfang.Enqueue($"Pos?:{(Busy?0:1)}:{X}:{Y}:{Z}:OK:\r\n");break;
     case "GN":
@@ -93,6 +94,8 @@ static class AutomatikPruefung {
   Warte(()=>pumpe.Enabled&&pumpe.Text=="Pumpe AUS");
   Fordern(port.Gesendet.Any(t=>t.StartsWith("PUMPE:0:"))&&!port.Pumpe&&pumpe.BackColor==System.Drawing.Color.Firebrick,"Pumpe AUS ist nicht bestätigt oder nicht rot");
   var znull=Feld<Button>(form,"BtnZNull");
+  var fragen=new List<string>();var antworten=new Queue<bool>();
+  typeof(Form1).GetField("Frage",Privat)!.SetValue(form,new Func<string,string,bool>((titel,_)=>{fragen.Add(titel);return antworten.Count>0&&antworten.Dequeue();}));
   var zblink=Feld<System.Windows.Forms.Timer>(form,"ZBlink");
   Fordern(znull.BackColor==System.Drawing.Color.RoyalBlue&&!zblink.Enabled,"Z-Null anfangs nicht dauerhaft blau");
   var hoehe=PanelFeld<NumericUpDown>(panel,"ZHoehe");
@@ -106,10 +109,12 @@ static class AutomatikPruefung {
   var daten=new Maschinendaten{SchritteX=100,SchritteY=200,SchritteZ=100};
   typeof(EinstPanel).GetField("Daten",Privat)!.SetValue(panel,daten);
   panel.ProjektFahrtSetzen(new FahrTempo{G1=46000,G2=47000,G3=40000});
-  start.PerformClick();Fordern(port.Gesendet.IsEmpty&&diagnose.Text.Contains("Z-Null fehlt"),"Automatik ohne Z-Null gestartet");
+  start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==2&&fragen[0].Contains("Überfahrhöhe")&&fragen[1].Contains("Werkstückoberfläche")&&start.Enabled,"Ohne Z-Null fehlen die beiden Fragen oder die Maschine fährt");
   Fordern(zblink.Enabled,"Start ohne Z-Null aktiviert das Blinken nicht");
   Warte(()=>znull.BackColor==System.Drawing.Color.Firebrick);
   Warte(()=>znull.BackColor==System.Drawing.Color.RoyalBlue);
+  typeof(Button).GetMethod("OnClick",Privat)!.Invoke(znull,new object[]{EventArgs.Empty});Application.DoEvents();
+  Fordern(!verb.ZBereit&&port.Gesendet.IsEmpty,"Nein bei Z-Null setzen bewegt oder setzt Null");antworten.Enqueue(true);
   typeof(Button).GetMethod("OnClick",Privat)!.Invoke(znull,new object[]{EventArgs.Empty});Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt"));
   Fordern(verb.ZBereit&&port.Z==1037&&port.X==100&&port.Y==-100,"Z-Null hat nicht ausschließlich um 10 mm angehoben: "+diagnose.Text);
   Fordern(port.Gesendet.Contains("F:::1000:46000::\n"),"Z-Anheben verwendet nicht G1");
@@ -151,6 +156,14 @@ static class AutomatikPruefung {
   try { Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&diagnose.Text.Contains("Pumpe wurde von BM nicht bestätigt")); } catch(Exception e) { throw new Exception($"Pumpenfehler: Start={start.Enabled}; TX={string.Join("|",port.Gesendet)}; {string.Join("|",diagnose.Lines.TakeLast(12))}",e); }
   Fordern(!port.Gesendet.Any(t=>t.StartsWith("F:"))&&!port.Spindel,"Fräslauf startet ohne Pumpenbestätigung");
   port.PumpeStumm=false;Warte(()=>arm.Enabled);arm.PerformClick();
+  port.Gesendet.Clear();port.PumpeVerlust=1;Warte(()=>start.Enabled);start.PerformClick();
+  Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&port.Gesendet.Any(t=>t.StartsWith("F:-300:-400:")));
+  Fordern(port.Gesendet.Count(t=>t.StartsWith("PUMPE:1:"))==2&&port.X==100&&port.Y==-100&&port.Z==1037,"Eine verlorene Pumpenantwort bricht die Automatik ab");
+  port.Gesendet.Clear();port.PumpeEinStumm=true;Warte(()=>arm.Enabled&&start.Enabled);start.PerformClick();
+  Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&diagnose.Text.Contains("dreimal nicht bestätigt. Z auf Überfahrhöhe, Spindel AUS, Pumpe AUS."));
+  var ende=port.Gesendet.Where(t=>t.StartsWith("F:")).ToArray();
+  Fordern(port.Gesendet.Count(t=>t.StartsWith("PUMPE:1:"))==3&&ende.SequenceEqual(new[]{"F:100:400::46000::\n","F:::-950:46000::\n","F:::950:46000::\n"})&&port.Z==1037&&!port.Spindel&&!port.Pumpe,"Pumpenausfall hebt Z nicht oder schaltet nicht alles aus: "+string.Join(" | ",ende));
+  port.PumpeEinStumm=false;port.X=100;port.Y=-100;Warte(()=>arm.Enabled);arm.PerformClick();
   port.Gesendet.Clear();tiefe.Value=-2.1m;Application.DoEvents();
   Fordern(port.Gesendet.IsEmpty&&port.Z==1037,"Eintauchtiefe löst im Stillstand eine Bewegung aus");
   hoehe.Value=10.1m;Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&start.Enabled);
@@ -315,6 +328,10 @@ static class AutomatikPruefung {
   Warte(()=>werkzeug.Enabled);
   Fordern(port.Gesendet.Contains("STOP::::::\n")&&!verb.WerkzeugOben&&!verb.ZBereit,"Stopp der Werkzeugwechselfahrt wird nicht quittiert oder lässt Z-Null freigegeben");
   pumpe.PerformClick();Warte(()=>pumpe.Enabled&&port.Pumpe);
+  verb.ZVergessen();port.Gesendet.Clear();antworten.Enqueue(true);
+  var frageLauf=(Task<bool>)typeof(Form1).GetMethod("ZNullErfragen",Privat)!.Invoke(form,null)!;Warte(()=>frageLauf.IsCompleted);
+  var flaeche=(long)typeof(MaschinenVerb).GetMethod("ZBezugLesen",Privat)!.Invoke(verb,new object[]{(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!})!;
+  Fordern(frageLauf.Result&&verb.ZBereit&&!port.Gesendet.Any(t=>t.StartsWith("F:"))&&flaeche==port.Z-(long)Math.Round((double)panel.ZLesen().Ueberfahrt*(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!),"Ja auf Überfahrhöhe setzt Null falsch oder fährt");
   Task.Run(()=>verb.TrennenAsync()).GetAwaiter().GetResult();Fordern(!verb.ZBereit,"Z-Bezug überlebt das Trennen");
   Fordern(!port.Pumpe,"Pumpe läuft nach dem Trennen weiter");
   Console.WriteLine("XYZ geprüft: Nullsetzen, 0,1-mm-Steller, G1/G2/G3, Spindelfolge, direkte Überfahrhöhe, passive Tiefe, Live-G, Projektspeicherung, Richtungsumkehr, Stopp mit Rückfahrt, Pause/Restweg, zweiter Stopp und Zeitablauf mit und ohne Bestätigung, Pumpenschaltung und Werkzeugwechsel mit einstellbaren Wegen, eingefrorener Abfahrt je Wechsel, Abbruch und neuem Z-Bezug.");

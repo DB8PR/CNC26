@@ -77,12 +77,26 @@ Partial Public NotInheritable Class MaschinenVerb
             Auftrag.Antwort.TrySetException(Fehler)
         End Try
     End Sub
+    Private NotInheritable Class PumpenAusfall
+        Inherits Exception
+        Public Sub New(Meldung As String)
+            MyBase.New(Meldung)
+        End Sub
+    End Class
+    Private Function PumpeSicher(Ein As Boolean, Stoppen As CancellationToken) As Boolean
+        For Versuch = 1 To 3                                                                 ' Eine einzelne gestörte Antwort bricht nichts ab.
+            Dim Wert = PumpeIntern(Ein, Stoppen)
+            If Wert.HasValue AndAlso Wert.Value = Ein Then Return True
+            If Kanal Is Nothing OrElse Stoppen.IsCancellationRequested Then Exit For
+        Next
+        Return False
+    End Function
     Private Sub AutoPumpe(Fraesen As Boolean, Stoppen As CancellationToken)
         Dim Soll = Fraesen AndAlso PumpeGewollt
         If PumpeAn.HasValue AndAlso PumpeAn.Value = Soll Then Return
-        Dim Wert = PumpeIntern(Soll, Stoppen)
+        Dim Bestaetigt = PumpeSicher(Soll, Stoppen)
         Stoppen.ThrowIfCancellationRequested()
-        If Not Wert.HasValue OrElse Wert.Value <> Soll Then Throw New InvalidDataException("Pumpe " & If(Soll, "EIN", "AUS") & " wurde von BM nicht bestätigt.")
+        If Not Bestaetigt Then Throw New PumpenAusfall("Pumpe " & If(Soll, "EIN", "AUS") & " wurde dreimal nicht bestätigt.")
     End Sub
     Private Sub PumpeAbschalten()
         If Kanal IsNot Nothing AndAlso PumpeOffen Then PumpeIntern(False, CancellationToken.None)

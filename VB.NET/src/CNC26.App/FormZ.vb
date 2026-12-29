@@ -1,4 +1,4 @@
-Imports CNC26.Core
+﻿Imports CNC26.Core
 Imports System.Threading
 ' Z 0 wird an der Werkstückoberfläche gesetzt; +Z hebt ab, -Z taucht ein.
 Partial Public Class Form1
@@ -18,7 +18,7 @@ Partial Public Class Form1
         components.Add(ZBlink)
         Dim Tipps As New ToolTip(components)
         WerkzeugTipps = Tipps
-        Tipps.SetToolTip(BtnZNull, "Bei ausgeschalteter Spindel den Fräser auf die Werkstückoberfläche fahren. Der Klick setzt Z-Null und hebt Z auf Überfahrhöhe.")
+        Tipps.SetToolTip(BtnZNull, "Den Fräser auf die Werkstückoberfläche fahren. Nach Rückfrage wird hier Z-Null gesetzt und Z auf Überfahrhöhe gehoben.")
         Tipps.SetToolTip(BtnXYNull, "Fährt X und Y an die Referenzschalter und setzt den Maschinen-Nullpunkt.")
         Tipps.SetToolTip(BtnBereich, "Verwirft die alten X/Y-Messgrenzen. Führt eine neue Nullfahrt aus, misst den Bereich und speichert ihn nach der Rückkehr.")
         Tipps.SetToolTip(BtnJustageStopp, "Bricht die laufende Nullfahrt, Grenzfahrt oder Werkzeugwechselfahrt ab.")
@@ -44,18 +44,42 @@ Partial Public Class Form1
         AddHandler EinstWerte.WerkzeugWegeNeu, AddressOf WerkzeugTippAkt
         AddHandler EinstWerte.ZNeu, AddressOf ZGeaendert
     End Sub
+    Friend Frage As Func(Of String, String, Boolean)                                             ' Ersetzbar für Prüfprogramme.
+    Private Function ZFrage(Titel As String, Hinweis As String) As Boolean
+        If Frage IsNot Nothing Then Return Frage(Titel, Hinweis)
+        Dim Ja As New TaskDialogButton("Ja"), Nein As New TaskDialogButton("Nein")
+        Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = Titel, .Text = Hinweis, .Icon = TaskDialogIcon.Warning, .AllowCancel = True, .DefaultButton = Nein}
+        Seite.Buttons.Add(Ja)
+        Seite.Buttons.Add(Nein)
+        Return TaskDialog.ShowDialog(Me, Seite) Is Ja
+    End Function
+    Private Function ZBeruehrt() As Boolean
+        Return ZFrage("Berührt der Fräser gerade so die Werkstückoberfläche?", "Ja: Hier ist Null, Z fährt auf Überfahrhöhe." & vbCrLf & "Nein: Nichts fährt. Erst den Fräser auf die Oberfläche absenken.")
+    End Function
     Private Async Sub ZNullKlick(Sender As Object, E As EventArgs)
-        If Verbindung.ZBereit Then                                                                
-' Z-Null steht schon: erst fragen, ein Klick darf es nicht stumm ändern.
-            Dim Erneut As New TaskDialogButton("Erneut kalibrieren")
-            Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = "Null ist bereits gesetzt.", .Icon = TaskDialogIcon.Information, .AllowCancel = True,
-                .Text = "Zum erneuten Kalibrieren muss der Fräser gerade die Materialoberfläche berühren (tangieren)."}
-            Seite.Buttons.Add(TaskDialogButton.OK)
-            Seite.Buttons.Add(Erneut)
-            If TaskDialog.ShowDialog(Me, Seite) IsNot Erneut Then Return
-        End If
-        Await ZFahren(True)
+        If ZBeruehrt() Then Await ZFahren(True)
     End Sub
+    ' Vor dem Fräsen ohne Z-Null: True, wenn Null danach bekannt ist.
+    Private Async Function ZNullErfragen() As Threading.Tasks.Task(Of Boolean)
+        Try
+            Dim Ger = Verbindung.Kennung, Faktor = EinstWerte.ZFaktor(), Hoehe = EinstWerte.ZLesen().Ueberfahrt
+            If ZFrage($"Steht der Fräser noch unverändert auf Überfahrhöhe ({Hoehe:0.0} mm)?", "Ja: Null liegt um diese Höhe darunter, der Fräslauf beginnt." & vbCrLf & "Nein: Es folgt die Frage nach der Oberfläche.") Then
+                VerbBeschaeftigt = True : VerbAnzeige()
+                Try
+                    Await Verbindung.ZNullRechnenAsync(Ger, Faktor, Hoehe)
+                    DiagnoseEintrag($"Z-Null aus Überfahrhöhe {Hoehe:0.0} mm übernommen.")
+                Finally
+                    VerbBeschaeftigt = False
+                    If Not IsDisposed Then VerbAnzeige()
+                End Try
+            ElseIf ZBeruehrt() Then
+                Await ZFahren(True)
+            End If
+        Catch Fehler As Exception
+            DiagnoseEintrag("Z-Null: " & Fehler.Message)
+        End Try
+        Return Not IsDisposed AndAlso Verbindung.ZBereit
+    End Function
     Private Sub JustageStoppen(Sender As Object, E As EventArgs)
         AutoAbbrechen()
         ZAnzeige()

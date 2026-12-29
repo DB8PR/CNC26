@@ -53,6 +53,26 @@ Partial Public NotInheritable Class MaschinenVerb
             Sperre.Release()
         End Try
     End Function
+    Friend Async Function ZNullRechnenAsync(Ger As GerKennung, Faktor As Double, Hoehe As Decimal) As Task
+        ' Z steht auf Überfahrhöhe: Die Oberfläche liegt um diese Höhe darunter, nichts fährt.
+        If Not Double.IsFinite(Faktor) OrElse Faktor = 0 Then Throw New ArgumentException("Z-Schritte/mm fehlen.")
+        Await Sperre.WaitAsync().ConfigureAwait(False)
+        Try
+            Await Task.Run(Sub()
+                               If Kanal Is Nothing OrElse Kennung IsNot Ger Then Throw New InvalidOperationException("Maschine ist getrennt.")
+                               MeldungVerarbeiten(Kanal.EmpfangLesen())
+                               AutoNeustart = False : AutoEmpfang = True : AutoAntwort = Nothing : AutoGang = 0
+                               Try
+                                   Dim Oberflaeche = AutoStillstand(CancellationToken.None).Z - ZSchritte(CDbl(Hoehe), Faktor)
+                                   Interlocked.Exchange(ZNull, New ZBezug With {.Ger = Ger, .Oberflaeche = Oberflaeche, .Faktor = Faktor})
+                               Finally
+                                   AutoEmpfang = False : AutoAntwort = Nothing
+                               End Try
+                           End Sub).ConfigureAwait(False)
+        Finally
+            Sperre.Release()
+        End Try
+    End Function
     Friend Shared Function ZSchritte(Mm As Double, Faktor As Double) As Integer
         Dim Wert = Mm * Faktor
         If Not Double.IsFinite(Wert) OrElse Math.Abs(Wert) > 1000000000 Then Throw New InvalidOperationException("Z-Schrittzahl außerhalb des zulässigen Bereichs.")

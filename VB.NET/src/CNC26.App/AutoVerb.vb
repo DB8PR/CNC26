@@ -48,21 +48,23 @@ Partial Public NotInheritable Class MaschinenVerb
     Private Function AutoFahren(Ger As GerKennung, Bahn As IReadOnlyList(Of AutoZiel), FaktorZ As Double, SpindelVorlauf As Double, Anzeige As IProgress(Of Integer), Stoppen As CancellationToken) As AutoEnde
         Dim FahrtOffen As Boolean, SpindelGestartet As Boolean, Gestoppt As Boolean
         Dim Zeitfehler As String = ""
+        Dim Position As (X As Long, Y As Long, Z As Long), Oberflaeche As Long
         Try
             Stoppen.ThrowIfCancellationRequested()
             If Kanal Is Nothing OrElse Kennung IsNot Ger Then Throw New InvalidOperationException("Maschine ist getrennt.")
             MeldungVerarbeiten(Kanal.EmpfangLesen())
             If XYBezugNoetig Then Throw New InvalidOperationException("X/Y-Nullpunkt ist noch nicht bestätigt.")
-            Dim Oberflaeche = ZBezugLesen(FaktorZ)
+            Oberflaeche = ZBezugLesen(FaktorZ)
             Pruefungen.Clear()
             AutoNeustart = False : AutoEmpfang = True : AutoAntwort = Nothing : AutoGang = 0
-            Dim Ursprung = AutoStillstand(Stoppen), Position = Ursprung
+            Dim Ursprung = AutoStillstand(Stoppen)
+            Position = Ursprung
             For Each Ziel In Bahn
                 PruefPosition(Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, Oberflaeche + Ziel.Z)           ' Alle Zielpositionen vor der ersten Bewegung prüfen.
             Next
             SpindelAnfordern(False, Stoppen)
             PumpeGewollt = True
-            If Not PumpeIntern(False, Stoppen).HasValue Then                                             ' Ohne Antwort der Pumpe keine Bewegung.
+            If Not PumpeSicher(False, Stoppen) Then                                             ' Ohne Antwort der Pumpe keine Bewegung.
                 Stoppen.ThrowIfCancellationRequested()
                 RaiseEvent UebertragungsFehler("Automatik abgebrochen · Pumpe wurde von BM nicht bestätigt.")
                 Return AutoEnde.PumpeFehlt
@@ -101,6 +103,23 @@ Partial Public NotInheritable Class MaschinenVerb
                 FahrtOffen = False
             End If
             Return If(Gestoppt, AutoEnde.Zurueck, AutoEnde.Fertig)
+        Catch Ausfall As PumpenAusfall
+            ' Geordnet beenden: erst mit laufender Spindel aus dem Material heben, dann alles aus. X/Y bleiben stehen.
+            AutoGang = 0
+            If Kanal Is Nothing OrElse Kennung IsNot Ger Then
+                RaiseEvent UebertragungsFehler("Automatik abgebrochen · " & Ausfall.Message & " Verbindung verloren: an der Maschine eingreifen!")
+                Return AutoEnde.PumpeFehlt
+            End If
+            FahrtOffen = True
+            If Not AutoSchritt(Position, Position.X, Position.Y, Oberflaeche + Bahn(0).Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Ersatz), Stoppen, Zeitfehler:=Zeitfehler) Then
+                If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
+                Return AutoEnde.Angehalten
+            End If
+            FahrtOffen = False
+            If SpindelGestartet Then SpindelAnfordern(False, Stoppen) : SpindelGestartet = False
+            Dim PumpeAus = PumpeSicher(False, Stoppen)
+            RaiseEvent UebertragungsFehler("Automatik abgebrochen · " & Ausfall.Message & " Z auf Überfahrhöhe, Spindel AUS, " & If(PumpeAus, "Pumpe AUS.", "Pumpe AUS nicht bestätigt!"))
+            Return AutoEnde.PumpeFehlt
         Finally
             AutoGang = 0
             If Zeitfehler <> "" Then
@@ -114,7 +133,7 @@ Partial Public NotInheritable Class MaschinenVerb
                 If FahrtOffen Then AutoStopp(Ger)
                 If SpindelGestartet AndAlso Kanal IsNot Nothing AndAlso Kennung Is Ger Then SpindelAnfordern(False, CancellationToken.None)
             End If
-            If Kanal IsNot Nothing AndAlso Kennung Is Ger Then PumpeIntern(False, CancellationToken.None) ' Nach jedem Ende Pumpe AUS.
+            If Kanal IsNot Nothing AndAlso Kennung Is Ger Then PumpeSicher(False, CancellationToken.None) ' Nach jedem Ende Pumpe AUS.
         End Try
     End Function
     Private Function AutoStillstand(Stoppen As CancellationToken) As (X As Long, Y As Long, Z As Long)
