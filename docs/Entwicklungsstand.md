@@ -2,6 +2,7 @@
 
 ## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 
+- **Absturz behoben (29.12.):** Loslassen der Maustaste links oder oberhalb eines Elements löste eine OverflowException im Klickfilter aus. Prüffall in der Automatikprüfung ergänzt.
 - **Plastisches Aussehen ergänzt (29.12.):** Schieber mit oranger Füllung und gewölbtem Griff, Knöpfe in "Einrichten" und Symbolleiste in 3D. Nur Darstellung; Prüfungen im letzten Durchgang alle bestanden.
 - **Plastische Tasten (29.12. abends):** 3D-Knöpfe, "Steuerungen" unten rechts auf Höhe der Diagnose, Start/Pause/Stopp nicht mehr in der Symbolleiste (Abbruch ersetzt Stopp). Automatikprüfung unzuverlässig (7 von 10; "Pause verändert Position" und "kein Ergebnis", beides schon vor dem Umbau beobachtet). An der Maschine noch nicht geprüft.
 - **Frage an der Starttaste ohne Z-Null (29.12.):** "Z-Null neu einrichten?" Nein = Fräser steht noch auf Überfahrhöhe, Fräslauf startet; Ja = Frage nach der Werkstückoberfläche; Abbrechen (vorausgewählt) = nichts. An der Maschine noch nicht geprüft.

@@ -79,6 +79,8 @@ static class AutomatikPruefung {
    var lage=(IntPtr)((ort.Y<<16)|(ort.X&0xFFFF));
    PostMessage(traeger.Handle,0x202,IntPtr.Zero,lage);Application.DoEvents();Application.DoEvents();
   }
+  var schieber=Feld<Control>(form,"RegPause");                               // Loslassen links oder oberhalb liefert negative Positionen.
+  foreach(var ort in new[]{new System.Drawing.Point(-5,3),new System.Drawing.Point(3,-5),new System.Drawing.Point(-40,-40)})Tippen(schieber,ort);
   foreach(var name in new[]{"BtnZNull","BtnXYNull","BtnWerkzeug","BtnPumpe","BtnSpindel","BtnLicht","BtnTreiber","BtnXMinus","BtnXPlus","BtnYPlus","BtnYMinus","BtnZPlus","BtnZMinus"}){
    var taste=Feld<Button>(form,name);var vorher=gemeldet;
    Fordern(!taste.Enabled,name+" ist ohne Maschine nicht deaktiviert");

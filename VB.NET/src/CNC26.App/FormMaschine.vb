@@ -73,10 +73,15 @@ Partial Public Class Form1
         Public Sub New(Ziel As Action(Of Control, Point))
             Klick = Ziel
         End Sub
+        ' Positionen links oder oberhalb des Elements sind negativ (16 Bit mit Vorzeichen).
+        Private Shared Function MitVorzeichen(Wert As Long) As Integer
+            Dim Zahl = CInt(Wert And &HFFFF&)
+            Return If(Zahl > &H7FFF, Zahl - &H10000, Zahl)
+        End Function
         Public Function PreFilterMessage(ByRef M As Message) As Boolean Implements IMessageFilter.PreFilterMessage
             If M.Msg = &H202 Then                                                                  ' Linke Maustaste losgelassen.
                 Dim Traeger = Control.FromHandle(M.HWnd), Lage = M.LParam.ToInt64()
-                If Traeger IsNot Nothing Then Klick(Traeger, New Point(CShort(Lage And &HFFFF&), CShort((Lage >> 16) And &HFFFF&)))
+                If Traeger IsNot Nothing Then Klick(Traeger, New Point(MitVorzeichen(Lage), MitVorzeichen(Lage >> 16)))
             End If
             Return False
         End Function
