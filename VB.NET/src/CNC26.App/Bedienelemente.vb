@@ -116,6 +116,73 @@ Friend NotInheritable Class Taste
         End Using
     End Sub
 End Class
+' Beschriftete Taste; BackColor bestimmt die Farbe, etwa beim Blinken von Z-Null.
+Friend NotInheritable Class TextTaste
+    Inherits Button
+    Private Unten As Boolean, Drueber As Boolean
+    Public Overrides Function GetPreferredSize(Vorschlag As Size) As Size
+        Dim Mass = TextRenderer.MeasureText(Text, Font)
+        Return New Size(Mass.Width + Font.Height, CInt(Mass.Height * 1.9))
+    End Function
+    Protected Overrides Sub OnMouseDown(E As MouseEventArgs)
+        If E.Button = MouseButtons.Left Then Unten = True : Invalidate()
+        MyBase.OnMouseDown(E)
+    End Sub
+    Protected Overrides Sub OnMouseUp(E As MouseEventArgs)
+        Unten = False : Invalidate()
+        MyBase.OnMouseUp(E)
+    End Sub
+    Protected Overrides Sub OnMouseCaptureChanged(E As EventArgs)
+        Unten = False : Invalidate()
+        MyBase.OnMouseCaptureChanged(E)
+    End Sub
+    Protected Overrides Sub OnMouseEnter(E As EventArgs)
+        Drueber = True : Invalidate() : MyBase.OnMouseEnter(E)
+    End Sub
+    Protected Overrides Sub OnMouseLeave(E As EventArgs)
+        Drueber = False : Invalidate() : MyBase.OnMouseLeave(E)
+    End Sub
+    Protected Overrides Sub OnPaint(E As PaintEventArgs)
+        Dim G = E.Graphics
+        G.Clear(If(Parent Is Nothing, SystemColors.Control, Parent.BackColor))
+        G.SmoothingMode = SmoothingMode.AntiAlias
+        Dim Sinkt = Enabled AndAlso Unten, Farbig = BackColor.ToArgb() <> SystemColors.Control.ToArgb()
+        Dim Basis = If(Farbig, BackColor, If(Not Enabled, Color.FromArgb(214, 214, 214), If(Drueber, Color.FromArgb(205, 232, 250), Color.FromArgb(214, 218, 224))))
+        If Farbig AndAlso Not Enabled Then Basis = Relief.Mischen(Basis, Color.FromArgb(214, 214, 214), 0.45)
+        Dim R As New Rectangle(2, 1, Width - 5, Height - 7)
+        If R.Width < 8 OrElse R.Height < 8 Then Return
+        If Sinkt Then R.Offset(0, 3)
+        Using Pfad = Relief.Eckig(R, R.Height \ 4)
+            Relief.Woelben(G, Pfad, Basis, Sinkt, 3)
+            If Focused AndAlso ShowFocusCues Then
+                Using Ring As New Pen(Color.DodgerBlue, 2)
+                    G.DrawPath(Ring, Pfad)
+                End Using
+            End If
+        End Using
+        Dim Schrift = If(Basis.GetBrightness() < 0.55F, Color.White, If(Enabled, Color.Black, Color.FromArgb(120, 120, 120)))
+        TextRenderer.DrawText(G, Text, Font, R, Schrift, TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.NoPrefix)
+    End Sub
+End Class
+' Plastische Symbolleiste; eingeschaltete Ansichten bleiben sichtbar gedrückt.
+Friend NotInheritable Class ReliefRenderer
+    Inherits ToolStripProfessionalRenderer
+    Protected Overrides Sub OnRenderButtonBackground(E As ToolStripItemRenderEventArgs)
+        Dim Knopf = TryCast(E.Item, ToolStripButton)
+        If Knopf Is Nothing Then MyBase.OnRenderButtonBackground(E) : Return
+        Dim G = E.Graphics, Sinkt = Knopf.Pressed OrElse Knopf.Checked
+        Dim R As New Rectangle(1, 1, Knopf.Width - 3, Knopf.Height - 5)
+        If R.Width < 8 OrElse R.Height < 8 Then Return
+        If Sinkt Then R.Offset(0, 2)
+        Dim Basis = If(Not Knopf.Enabled, Color.FromArgb(214, 214, 214), If(Knopf.Checked, Color.FromArgb(170, 214, 245), If(Knopf.Selected, Color.FromArgb(205, 232, 250), Color.FromArgb(214, 218, 224))))
+        Dim Glatt = G.SmoothingMode
+        G.SmoothingMode = SmoothingMode.AntiAlias
+        Using Pfad = Relief.Eckig(R, R.Height \ 5)
+            Relief.Woelben(G, Pfad, Basis, Sinkt, 2)
+        End Using
+        G.SmoothingMode = Glatt
+    End Sub
+End Class
 ' Runder Aggregatknopf: Name, Lampe und Zustand; alle Maße folgen der Knopfgröße.
 Friend NotInheritable Class RundKnopf
     Inherits Button
@@ -230,7 +297,7 @@ Friend NotInheritable Class Regler
     Protected Overrides Sub OnMouseDown(E As MouseEventArgs)
         MyBase.OnMouseDown(E)
         If E.Button <> MouseButtons.Left Then Return
-        Focus() : Zieht = True : ZurMaus(E.X)
+        Focus() : Zieht = True : ZurMaus(E.X) : Invalidate()
     End Sub
     Protected Overrides Sub OnMouseMove(E As MouseEventArgs)
         MyBase.OnMouseMove(E)
@@ -238,7 +305,7 @@ Friend NotInheritable Class Regler
     End Sub
     Protected Overrides Sub OnMouseUp(E As MouseEventArgs)
         MyBase.OnMouseUp(E)
-        Zieht = False
+        Zieht = False : Invalidate()
     End Sub
     Protected Overrides Function IsInputKey(Taste As Keys) As Boolean
         Return Taste = Keys.Left OrElse Taste = Keys.Right OrElse MyBase.IsInputKey(Taste)
@@ -259,13 +326,38 @@ Friend NotInheritable Class Regler
         Dim G = E.Graphics, R = Griff
         G.Clear(BackColor)
         G.SmoothingMode = SmoothingMode.AntiAlias
-        Dim Schiene As New Rectangle(R, Height \ 5, Math.Max(1, Width - 2 * R - 1), Math.Max(4, Height \ 5))
+        Dim Hoch = Math.Max(6, Height \ 4)
+        Dim Schiene As New Rectangle(R, (Height - Hoch) \ 2, Math.Max(1, Width - 2 * R - 1), Hoch)
         Dim X = Schiene.X + CInt((Stand - Unten) / Math.Max(1, Oben - Unten) * Schiene.Width)
-        Using Leer As New SolidBrush(Color.White), Voll As New SolidBrush(Color.FromArgb(0, 150, 214)), Rand As New Pen(Color.DimGray), Spitze As New SolidBrush(If(Focused, Color.DodgerBlue, Color.Black))
-            G.FillRectangle(Leer, Schiene)
-            G.FillRectangle(Voll, Schiene.X, Schiene.Y, X - Schiene.X, Schiene.Height)
-            G.DrawRectangle(Rand, Schiene)
-            G.FillPolygon(Spitze, {New Point(X, Schiene.Bottom), New Point(X - R, Height - 1), New Point(X + R, Height - 1)})
+        Dim Nut = Rectangle.Inflate(Schiene, Hoch \ 2, 0)
+        Using Pfad = Relief.Eckig(Nut, Hoch \ 2), Tief As New LinearGradientBrush(Rectangle.Inflate(Nut, 0, 1), Color.FromArgb(150, 150, 150), Color.FromArgb(245, 245, 245), LinearGradientMode.Vertical), Rand As New Pen(Color.FromArgb(110, 110, 110))
+            G.FillPath(Tief, Pfad)
+            If Enabled Then
+                Dim Zustand = G.Save()
+                G.SetClip(Pfad)
+                Using Orange As New LinearGradientBrush(Rectangle.Inflate(Nut, 0, 1), Color.FromArgb(255, 190, 90), Color.FromArgb(215, 105, 0), LinearGradientMode.Vertical)
+                    G.FillRectangle(Orange, Nut.X, Nut.Y, X - Nut.X, Nut.Height)
+                End Using
+                G.Restore(Zustand)
+            End If
+            G.DrawPath(Rand, Pfad)
+        End Using
+        Dim Knauf As New Rectangle(X - R + 1, 1, 2 * R - 2, Height - 5)
+        Using Pfad = Relief.Eckig(Knauf, Math.Max(2, R \ 2))
+            Relief.Woelben(G, Pfad, If(Enabled, Color.FromArgb(214, 218, 224), Color.FromArgb(214, 214, 214)), Zieht, 2)
+            If Focused Then
+                Using Ring As New Pen(Color.DodgerBlue, 1.5F)
+                    G.DrawPath(Ring, Pfad)
+                End Using
+            End If
+        End Using
+        Using Dunkel As New Pen(Color.FromArgb(110, 115, 125)), Licht As New Pen(Color.White)
+            Dim Abstand = Math.Max(3, Knauf.Width \ 5)
+            For I = -1 To 1
+                Dim L = X + I * Abstand
+                G.DrawLine(Dunkel, L, Knauf.Y + Knauf.Height \ 4, L, Knauf.Bottom - Knauf.Height \ 4)
+                G.DrawLine(Licht, L + 1, Knauf.Y + Knauf.Height \ 4, L + 1, Knauf.Bottom - Knauf.Height \ 4)
+            Next
         End Using
     End Sub
 End Class

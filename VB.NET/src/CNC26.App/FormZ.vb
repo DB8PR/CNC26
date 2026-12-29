@@ -2,14 +2,14 @@ Imports CNC26.Core
 Imports System.Threading
 ' Z 0 wird an der Werkstückoberfläche gesetzt; +Z hebt ab, -Z taucht ein.
 Partial Public Class Form1
-    Private ReadOnly BtnZNull As New Button With {.Text = "Z-Null setzen", .AutoSize = True, .Enabled = False, .UseVisualStyleBackColor = False, .FlatStyle = FlatStyle.Flat, .BackColor = Color.RoyalBlue, .ForeColor = Color.White}
+    Private ReadOnly BtnZNull As New TextTaste With {.Text = "Z-Null setzen", .AutoSize = True, .Enabled = False, .UseVisualStyleBackColor = False, .FlatStyle = FlatStyle.Flat, .BackColor = Color.RoyalBlue, .ForeColor = Color.White}
     Private ReadOnly TxtZNull As New Label With {.Text = "Z-Null noch nicht gesetzt", .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)}
     ' XY-Nullfahrt und Bereichsermittlung werden von der Steuerkarte ausgeführt.
-    Private ReadOnly BtnXYNull As New Button With {.Text = "XY-Nullpunkt", .AutoSize = True, .Enabled = False}
-    Private ReadOnly BtnBereich As New Button With {.Text = "Verfahrbereich ermitteln", .AutoSize = True, .Enabled = False}
-    Private ReadOnly BtnJustageStopp As New Button With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
-    Private ReadOnly BtnBereichStopp As New Button With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
-    Private ReadOnly BtnWerkzeug As New Button With {.Text = "Werkzeugwechsel", .AutoSize = True, .Enabled = False, .UseVisualStyleBackColor = False, .FlatStyle = FlatStyle.Flat}
+    Private ReadOnly BtnXYNull As New TextTaste With {.Text = "XY-Nullpunkt", .AutoSize = True, .Enabled = False}
+    Private ReadOnly BtnBereich As New TextTaste With {.Text = "Verfahrbereich ermitteln", .AutoSize = True, .Enabled = False}
+    Private ReadOnly BtnJustageStopp As New TextTaste With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
+    Private ReadOnly BtnBereichStopp As New TextTaste With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
+    Private ReadOnly BtnWerkzeug As New TextTaste With {.Text = "Werkzeugwechsel", .AutoSize = True, .Enabled = False, .UseVisualStyleBackColor = False, .FlatStyle = FlatStyle.Flat}
     Private WerkzeugTipps As ToolTip
     Private WerkzeugFaehrt As Boolean
     Private ReadOnly ZBlink As New System.Windows.Forms.Timer With {.Interval = 400}

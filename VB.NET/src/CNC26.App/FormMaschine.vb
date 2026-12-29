@@ -88,7 +88,7 @@ Partial Public Class Form1
             Dim Eintrag = Leiste.GetItemAt(Ort)
             If Not {DirectCast(MenuAuto, ToolStripItem), BtnSignal}.Contains(Eintrag) Then Return
             If TypeOf Leiste Is ToolStripDropDown Then DirectCast(Leiste, ToolStripDropDown).Close()
-        ElseIf Not {BtnXYNull, BtnZNull, BtnWerkzeug, BtnBereich, BtnSpindel, BtnPumpe, BtnLicht, BtnTreiber, BtnXMinus, BtnXPlus, BtnYPlus, BtnYMinus, BtnZPlus, BtnZMinus}.Contains(TryCast(Traeger.GetChildAtPoint(Ort), Button)) Then
+        ElseIf Not New Button() {BtnXYNull, BtnZNull, BtnWerkzeug, BtnBereich, BtnSpindel, BtnPumpe, BtnLicht, BtnTreiber, BtnXMinus, BtnXPlus, BtnYPlus, BtnYMinus, BtnZPlus, BtnZMinus}.Contains(TryCast(Traeger.GetChildAtPoint(Ort), Button)) Then
             Return
         End If
         BeginInvoke(New Action(AddressOf OhneMaschineMelden))                                      ' Fenster erst nach der Mausmeldung öffnen.

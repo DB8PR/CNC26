@@ -103,6 +103,7 @@ Public Class VorschauLeiste
         GripStyle = ToolStripGripStyle.Hidden
         ShowItemToolTips = True
         ImageScalingSize = New Size(20, 20)
+        Renderer = New ReliefRenderer()
         Items.AddRange({BtnKontur, BtnFahrweg, BtnRaster, New ToolStripSeparator(), Anzeige})
         Dim BtnEinpassen As New ToolStripButton("Gesamtansicht") With {.ToolTipText = "Passt alle Konturen in die Zeichenfläche ein. Bei leerer Zeichnung wird der Arbeitsbereich eingepasst. Mausrad zoomt."}
         AddHandler BtnEinpassen.Click, Sub() RaiseEvent EinpassenWunsch()
@@ -131,6 +132,9 @@ Public Class VorschauLeiste
             If Titel <> "Fräsfolge" Then FolgeButtons.Add(Knopf)
             Items.Insert(Items.IndexOf(Anzeige), Knopf)
             If Titel = "Fräsfolge" Then SymbolSetzen(Knopf, "Fräsfolge", Color.Navy)
+        Next
+        For Each Knopf In Items.OfType(Of ToolStripButton)()
+            Knopf.Margin = New Padding(2, 1, 2, 1) : Knopf.Padding = New Padding(5, 0, 5, 2)          ' Platz für Wölbung und Schatten.
         Next
         AddHandler BtnKontur.CheckedChanged, Sub() RaiseEvent KonturenSichtbar(BtnKontur.Checked)
         AddHandler BtnFahrweg.CheckedChanged, Sub() RaiseEvent FahrwegeSichtbar(BtnFahrweg.Checked)
