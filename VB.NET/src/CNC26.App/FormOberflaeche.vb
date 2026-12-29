@@ -1,0 +1,89 @@
+' Aufbau nach Dieters Entwurf: Zeichnung und Diagnose links, Aggregate und Werte rechts.
+Partial Public Class Form1
+    Private Shared ReadOnly FarbeKopf As Color = Color.FromArgb(0, 150, 214)
+    Private Shared ReadOnly FarbeLeiste As Color = Color.FromArgb(190, 225, 245)
+    Private ReadOnly Aufbau As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 2, .RowCount = 4}
+    Private ReadOnly RechtsRollen As New Panel With {.Dock = DockStyle.Fill, .AutoScroll = True, .Margin = New Padding(0)}
+    Private ReadOnly Rechts As New TableLayoutPanel With {.Dock = DockStyle.Top, .AutoSize = True, .ColumnCount = 1}
+    Private ReadOnly Aggregate As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Anchor = AnchorStyles.Top}
+    Private SchriftMass As Single
+    Private Sub OberflaecheBauen(Zeichenfeld As Panel)
+        Aufbau.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Aufbau.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 430))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 38))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 26))
+        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 120))
+        Aufbau.Controls.Add(Vorschau, 0, 0)
+        Aufbau.SetColumnSpan(Vorschau, 2)
+        Aufbau.Controls.Add(Zeichenfeld, 0, 1)
+        Aufbau.Controls.Add(KopfZeile("Diagnose"), 0, 2)
+        Aufbau.Controls.Add(Diagnose, 0, 3)
+        Aggregate.Controls.AddRange({BtnPumpe, BtnSpindel, BtnLicht, BtnTreiber})
+        Rechts.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Rechts.Controls.Add(Aggregate)
+        Rechts.Controls.Add(Kasten("Geschwindigkeiten", EinstWerte.FahrtLeiste))
+        Rechts.Controls.Add(Kasten("Einrichten", New Label With {.Text = "Pumpe", .AutoSize = True, .Margin = New Padding(6, 4, 2, 0)}, DosisLeiste, EinstWerte.ZLeiste))
+        RechtsRollen.Controls.Add(Rechts)
+        Aufbau.Controls.Add(RechtsRollen, 1, 1)
+        Aufbau.Controls.Add(KopfZeile("Steuerungen"), 1, 2)
+        Aufbau.Controls.Add(SteuerFeld, 1, 3)
+        AddHandler ClientSizeChanged, Sub() Skalieren()
+    End Sub
+    Private ReadOnly Koepfe As New List(Of Label)
+    Private Function KopfZeile(Titel As String) As Label
+        Dim Kopf As New Label With {.Text = Titel, .Dock = DockStyle.Fill, .Margin = New Padding(3, 3, 3, 0), .TextAlign = ContentAlignment.MiddleLeft, .BackColor = FarbeKopf, .ForeColor = Color.White, .UseMnemonic = False}
+        Kopf.Font = New Font(Font, FontStyle.Bold)
+        Koepfe.Add(Kopf)
+        Return Kopf
+    End Function
+    Private Function Kasten(Titel As String, ParamArray Inhalt As Control()) As Control
+        Dim Feld As New TableLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .ColumnCount = 1, .Margin = New Padding(3, 6, 3, 0), .Padding = New Padding(1), .BackColor = FarbeKopf}
+        Dim Innen As New TableLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .ColumnCount = 1, .Margin = New Padding(0), .BackColor = SystemColors.Control}
+        Innen.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Innen.Controls.AddRange(Inhalt)
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Dim Kopf = KopfZeile(Titel)
+        Kopf.AutoSize = True : Kopf.Margin = New Padding(0) : Kopf.Padding = New Padding(4, 3, 0, 3)
+        Feld.Controls.Add(Kopf)
+        Feld.Controls.Add(Innen)
+        Return Feld
+    End Function
+    ' Die Zeichnung erhält die Breite des Arbeitsbereichs, der Rest gehört der Bedienung. Maße folgen Fenster und Windows-Skalierung.
+    Private Sub Skalieren()
+        If WindowState = FormWindowState.Minimized OrElse Aufbau.Parent Is Nothing Then Return
+        Dim Dpi = DeviceDpi / 96.0
+        Dim Fenster = Math.Clamp(Math.Min(ClientSize.Width / (1264 * Dpi), ClientSize.Height / (761 * Dpi)), 0.85, 1.8)
+        Aufbau.RowStyles(0).Height = CInt(38 * Dpi)
+        Aufbau.RowStyles(2).Height = CInt(26 * Dpi)
+        Aufbau.RowStyles(3).Height = CInt(165 * Fenster * Dpi)
+        Aufbau.PerformLayout()
+        Dim Hoehen = Aufbau.GetRowHeights()
+        If Hoehen.Length < 4 Then Return
+        Dim Zeichnung = 66 + CInt(ArbeitsX * Math.Max(1, Hoehen(1) - 44) / ArbeitsY)                    ' Lineal, Arbeitsbereich und Rand.
+        Dim Mindest = CInt(Math.Min(400 * Fenster * Dpi, ClientSize.Width * 0.48))
+        Dim Breite = Math.Clamp(ClientSize.Width - Zeichnung, Mindest, Math.Max(Mindest, CInt(ClientSize.Width * 0.6)))
+        Dim Mass = CSng(Math.Round(Math.Clamp(Math.Min(Breite / (430 * Dpi), (Hoehen(1) + Hoehen(2) + Hoehen(3)) / (690 * Dpi)), 0.85, 1.8), 2))
+        SuspendLayout()
+        Aufbau.ColumnStyles(1).Width = Breite
+        If Mass <> SchriftMass Then
+            SchriftMass = Mass
+            Rechts.Font = New Font(Font.FontFamily, Font.Size * Mass)
+            SteuerFeld.Font = New Font(Font.FontFamily, Font.Size * Mass * 1.4F)                     ' Größere Pfeile und Symbole.
+            LblSchritt.Font = Rechts.Font
+            For Each Kopf In Koepfe
+                Kopf.Font = New Font(Font.FontFamily, Font.Size * Mass, FontStyle.Bold)
+            Next
+        End If
+        Dim Einheit = Mass * Dpi
+        Dim Knopf = Math.Min(CInt(96 * Einheit), (Breite - CInt(40 * Dpi)) \ 4)
+        For Each Teil In Aggregate.Controls.OfType(Of RundKnopf)()
+            Teil.Size = New Size(Knopf, Knopf)
+        Next
+        EinstWerte.LeistenMass(CSng(Einheit))
+        DosisMass(CSng(Einheit))
+        EinstWerte.ZLeiste.MaximumSize = New Size(Breite - CInt(36 * Dpi), 0)                          ' Feste Breite, sonst wird die Höhe zu groß berechnet.
+        EinstWerte.ZLeiste.MinimumSize = EinstWerte.ZLeiste.MaximumSize
+        ResumeLayout(True)
+    End Sub
+End Class

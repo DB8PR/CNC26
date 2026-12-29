@@ -5,14 +5,14 @@ Partial Public Class Form1
     Private ReadOnly BtnSignal As New ToolStripButton("Signalton") With {.Enabled = False}
     Private ReadOnly StdVerb As New ToolStripStatusLabel("Maschine: getrennt")
     Private ReadOnly VerbTimer As New System.Windows.Forms.Timer With {.Interval = 1500}
-    Private ReadOnly BtnSpindel As New Button With {.Text = "Spindel ?", .Size = New Size(125, 25), .FlatStyle = FlatStyle.Flat, .UseVisualStyleBackColor = False, .Enabled = False}
-    Private ReadOnly SpindelTaste As New ToolStripControlHost(BtnSpindel) With {.Alignment = ToolStripItemAlignment.Right, .AutoSize = False, .Size = New Size(129, 27)}
+    Private ReadOnly BtnSpindel As New RundKnopf("Spindel") With {.Text = "Spindel ?", .Enabled = False}
+    Private ReadOnly KnopfTipps As New ToolTip()
     Private ReadOnly EmpfangTimer As New System.Windows.Forms.Timer With {.Interval = 100}
     Private EmpfangLaeuft As Boolean
     Private VerbBeschaeftigt As Boolean
     Private Sub VerbEinrichten()
         If components Is Nothing Then components = New System.ComponentModel.Container()
-        components.Add(Verbindung) : components.Add(VerbTimer) : components.Add(EmpfangTimer)
+        components.Add(Verbindung) : components.Add(VerbTimer) : components.Add(EmpfangTimer) : components.Add(KnopfTipps)
         AddHandler MenuVerb.Click, AddressOf VerbOeffnen
         AddHandler StdVerb.Click, AddressOf VerbStatusKlick
         AddHandler MenuTrennen.Click, AddressOf VerbTrennen
@@ -23,6 +23,7 @@ Partial Public Class Form1
         HandEinrichten()
         TreiberEinrichten()
         PumpeEinrichten()
+        LichtEinrichten()
         AddHandler VerbTimer.Tick, AddressOf VerbPruefen
         AddHandler EmpfangTimer.Tick, AddressOf EmpfangPruefen
         AddHandler BtnSpindel.Click, AddressOf SpindelKlick
@@ -49,6 +50,7 @@ Partial Public Class Form1
                 Await SpindelAbfragen()
                 Await TreiberAbfragen()
                 Await Verbindung.PumpePruefenAsync()
+                Await Verbindung.LichtAsync()
             End If
         Catch Fehler As Exception
             If Not IsDisposed Then DiagnoseEintrag("Maschinensuche: " & Fehler.Message)
@@ -84,9 +86,9 @@ Partial Public Class Form1
         Dim Leiste = TryCast(Traeger, ToolStrip)
         If Leiste IsNot Nothing Then
             Dim Eintrag = Leiste.GetItemAt(Ort)
-            If Not {DirectCast(MenuAuto, ToolStripItem), BtnSignal, SpindelTaste, PumpeTaste, TreiberTaste}.Contains(Eintrag) Then Return
+            If Not {DirectCast(MenuAuto, ToolStripItem), BtnSignal}.Contains(Eintrag) Then Return
             If TypeOf Leiste Is ToolStripDropDown Then DirectCast(Leiste, ToolStripDropDown).Close()
-        ElseIf Not {BtnXYNull, BtnZNull, BtnWerkzeug, BtnBereich}.Contains(TryCast(Traeger.GetChildAtPoint(Ort), Button)) Then
+        ElseIf Not {BtnXYNull, BtnZNull, BtnWerkzeug, BtnBereich, BtnSpindel, BtnPumpe, BtnLicht, BtnTreiber, BtnXMinus, BtnXPlus, BtnYPlus, BtnYMinus, BtnZPlus, BtnZMinus}.Contains(TryCast(Traeger.GetChildAtPoint(Ort), Button)) Then
             Return
         End If
         BeginInvoke(New Action(AddressOf OhneMaschineMelden))                                      ' Fenster erst nach der Mausmeldung öffnen.
@@ -120,6 +122,7 @@ Partial Public Class Form1
                 Await SpindelAbfragen()
                 Await TreiberAbfragen()
                 Await Verbindung.PumpePruefenAsync()
+                Await Verbindung.LichtAsync()
             End If
         Finally
             Verbindung.FundeFreigeben()
@@ -225,13 +228,15 @@ Partial Public Class Form1
         End If
         SpindelAnzeige()
     End Sub
+    Private Sub TippSetzen(Ziel As Control, Hinweis As String)
+        If KnopfTipps.GetToolTip(Ziel) <> Hinweis Then KnopfTipps.SetToolTip(Ziel, Hinweis)      ' Sonst verschwindet der Hinweis bei jedem Empfangstakt.
+    End Sub
     Private Sub SpindelAnzeige()
         Dim Wert = Verbindung.SpindelAn
         BtnSpindel.Enabled = Verbindung.IstVerbunden AndAlso Not VerbBeschaeftigt AndAlso Not Verbindung.WerkzeugOben
         BtnSpindel.Text = If(Not Verbindung.IstVerbunden, "Spindel –", If(Not Wert.HasValue, "Spindel ?", If(Wert.Value, "Spindel EIN", "Spindel AUS")))
-        BtnSpindel.BackColor = If(Verbindung.IstVerbunden AndAlso Wert.GetValueOrDefault(), Color.Firebrick, SystemColors.Control)
-        BtnSpindel.ForeColor = If(BtnSpindel.BackColor = Color.Firebrick, Color.White, SystemColors.ControlText)
-        SpindelTaste.ToolTipText = If(Not Wert.HasValue, "Klick fragt K1 ab und schaltet nach gültiger Antwort um.", "Bestätigter Relaisausgang K1; klicken schaltet die Spindel " & If(Wert.Value, "aus.", "ein."))
+        BtnSpindel.An = If(Verbindung.IstVerbunden, Wert, Nothing)
+        TippSetzen(BtnSpindel, If(Not Wert.HasValue, "Klick fragt K1 ab und schaltet nach gültiger Antwort um.", "Bestätigter Relaisausgang K1; klicken schaltet die Spindel " & If(Wert.Value, "aus.", "ein.")))
     End Sub
     Private Async Sub SignalKlick(Sender As Object, Ereignis As EventArgs)
         If VerbBeschaeftigt OrElse HandLauf IsNot Nothing OrElse HandStopp IsNot Nothing OrElse Not Verbindung.IstVerbunden Then Return
@@ -251,6 +256,7 @@ Partial Public Class Form1
         SpindelAnzeige()
         TreiberAnzeige()
         PumpeAnzeige()
+        LichtAnzeige()
         MenuVerb.Enabled = Not VerbBeschaeftigt
         MenuTrennen.Enabled = Not VerbBeschaeftigt AndAlso Verbindung.IstVerbunden
         MenuAuto.Enabled = MenuTrennen.Enabled AndAlso Not Verbindung.WerkzeugOben AndAlso If(Verbindung.Kennung?.FahrtMitF, False)

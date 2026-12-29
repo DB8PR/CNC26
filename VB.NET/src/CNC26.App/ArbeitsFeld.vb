@@ -39,11 +39,11 @@ Partial Public Class ZeichenFeld
     Private Sub RahmenMass()
         Dim Grenzen = AnsichtGrenzen.GetValueOrDefault((0.0, 0.0, FeldX, FeldY))
         Dim Breite = Grenzen.Rechts - Grenzen.Links, Hoehe = Grenzen.Oben - Grenzen.Unten
-        Dim SichtBreite = Math.Max(1, ClientSize.Width - 65), SichtHoehe = Math.Max(1, ClientSize.Height - 50)
+        Dim SichtBreite = Math.Max(1, ClientSize.Width - 55), SichtHoehe = Math.Max(1, ClientSize.Height - 38)
         MinX = Grenzen.Links : MaxY = Grenzen.Oben
         Mass = Math.Min(SichtBreite / Breite, SichtHoehe / Hoehe) * Zoom
-        Links = 55 + (SichtBreite - Breite * Mass) / 2 + PanX
-        Oben = 10 + (SichtHoehe - Hoehe * Mass) / 2 + PanY
+        Links = 45 + PanX                                                                          ' Nullpunkt links unten direkt an den Linealen.
+        Oben = 10 + SichtHoehe - Hoehe * Mass + PanY
     End Sub
     Protected Overrides Sub OnMouseEnter(E As EventArgs)
         MyBase.OnMouseEnter(E)
@@ -163,9 +163,9 @@ Partial Public Class ZeichenFeld
             Next
             For Y As Double = 0 To FeldY + 0.000001 Step Teil
                 Dim P = Punkt(0, Y)
-                If P.Y < 8 OrElse P.Y > ClientSize.Height - 30 Then Continue For
+                If P.Y < 8 OrElse P.Y > ClientSize.Height - 27 Then Continue For
                 Grafik.DrawLine(Stift, 39, P.Y, 44, P.Y)
-                TextRenderer.DrawText(Grafik, Y.ToString("0.##"), Font, New Rectangle(0, CInt(P.Y) - 9, 36, 20), Color.Black, TextFormatFlags.Right)
+                TextRenderer.DrawText(Grafik, Y.ToString("0.##"), Font, New Rectangle(0, Math.Min(CInt(P.Y) - 9, ClientSize.Height - 42), 36, 20), Color.Black, TextFormatFlags.Right)
             Next
         End Using
         TextRenderer.DrawText(Grafik, "mm", Font, New Point(3, ClientSize.Height - 22), Color.Black)

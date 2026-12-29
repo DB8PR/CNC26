@@ -49,7 +49,13 @@ Partial Public Class Form1
             Case Else : Return False
         End Select
         If (Nachricht.LParam.ToInt64() And &H40000000L) <> 0 Then Return True                         ' Eine gehaltene Taste erzeugt keine weiteren Fahrten.
-        If Not Verbindung.IstVerbunden Then
+        HandStart(Befehl, Richtung, TasteNr)
+        Return True
+    End Function
+    Private Sub HandStart(Befehl As String, Richtung As Integer, TasteNr As Keys)
+        If MenuEdit.Checked Then
+            DiagnoseEintrag("Handfahrt: beim Bearbeiten gesperrt.")
+        ElseIf Not Verbindung.IstVerbunden Then
             DiagnoseEintrag("Handfahrt: keine Maschine verbunden.")
         ElseIf Verbindung.WerkzeugOben Then
             DiagnoseEintrag("Handfahrt: zuerst den Werkzeugwechsel beenden.")
@@ -65,8 +71,7 @@ Partial Public Class Form1
         ElseIf VerbBeschaeftigt Then
             DiagnoseEintrag("Handfahrt: Schnittstelle belegt.")
         End If
-        Return True
-    End Function
+    End Sub
     Private Async Sub HandHalten(Lauf As HandAuftrag)
         Dim Stoppen = Lauf.Abbruch.Token
         Try

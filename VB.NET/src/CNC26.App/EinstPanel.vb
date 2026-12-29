@@ -16,7 +16,7 @@ Partial Public Class EinstPanel
     Private ReadOnly GrundPfad As String
     Private ReadOnly RegFahrt As String
     Private ReadOnly GZahlen As New List(Of NumericUpDown)
-    Friend ReadOnly FahrtLeiste As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .WrapContents = False}
+    Friend ReadOnly FahrtLeiste As TableLayoutPanel = ReglerFeld()
     Private GrundFahrt As FahrTempo
     Private FahrtBindet As Boolean
     Private Daten As New Maschinendaten()
@@ -58,15 +58,59 @@ Partial Public Class EinstPanel
         ZGrundLaden()
         AddHandler Reiter.SelectedIndexChanged, Sub() ReiterMerken()
     End Sub
+    Private ReadOnly GRegler As New List(Of Regler)
+    Private Const ReglerStufe As Integer = 100                                                    ' Ein Schieberschritt = 100 Timerwerte.
+    Friend Shared Function ReglerFeld() As TableLayoutPanel
+        Dim Feld As New TableLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .ColumnCount = 3, .Margin = New Padding(0)}
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        Return Feld
+    End Function
+    Friend Shared Sub ReglerZeile(Feld As TableLayoutPanel, Name As String, Schieber As Regler, Wert As Control)
+        Schieber.Anchor = AnchorStyles.Left Or AnchorStyles.Right
+        Feld.Controls.Add(New Label With {.Text = Name, .AutoSize = True, .Anchor = AnchorStyles.Left})
+        Feld.Controls.Add(Schieber)
+        Feld.Controls.Add(Wert)
+    End Sub
     Private Sub FahrtLeisteBauen()
         Dim Namen = {"G1 Leerfahrt", "G2 Fräsen XY", "G3 Zustellung Z"}
         For Index = 0 To Namen.Length - 1
-            Dim Zahl As New NumericUpDown With {.Minimum = FahrTempo.Min, .Maximum = FahrTempo.Max, .Increment = 100, .Width = 85, .AccessibleName = Namen(Index)}
-            FahrtLeiste.Controls.Add(New Label With {.Text = Namen(Index), .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
-            FahrtLeiste.Controls.Add(Zahl)
+            Dim Zahl As New NumericUpDown With {.Minimum = FahrTempo.Min, .Maximum = FahrTempo.Max, .Increment = ReglerStufe, .Width = 85, .AccessibleName = Namen(Index), .Anchor = AnchorStyles.Left}
+            Dim Schieber As New Regler(FahrTempo.Min \ ReglerStufe, FahrTempo.Max \ ReglerStufe) With {.AccessibleName = Namen(Index)}
+            ReglerZeile(FahrtLeiste, Namen(Index), Schieber, Zahl)
             GZahlen.Add(Zahl)
+            GRegler.Add(Schieber)
+            ReglerKoppeln(Schieber, Zahl)
             AddHandler Zahl.ValueChanged, AddressOf FahrtGeaendert
         Next
+    End Sub
+    ' Beim Ziehen höchstens alle 250 ms übernehmen; die Zahl bleibt der gültige Wert.
+    Private Sub ReglerKoppeln(Schieber As Regler, Zahl As NumericUpDown)
+        Dim Uhr As New Timer With {.Interval = 250}, Folgt As Boolean
+        AddHandler Uhr.Tick, Sub()
+                                 Uhr.Stop()
+                                 Zahl.Value = Math.Clamp(Schieber.Value * ReglerStufe, FahrTempo.Min, FahrTempo.Max)
+                             End Sub
+        AddHandler Schieber.ValueChanged, Sub()
+                                              If Not Folgt AndAlso Not Uhr.Enabled Then Uhr.Start()
+                                          End Sub
+        AddHandler Zahl.ValueChanged, Sub()
+                                          If Uhr.Enabled Then Return
+                                          Folgt = True
+                                          Schieber.Value = CInt(Zahl.Value) \ ReglerStufe
+                                          Folgt = False
+                                      End Sub
+        AddHandler Disposed, Sub() Uhr.Dispose()
+    End Sub
+    Friend Sub LeistenMass(Mass As Single)
+        For Each Schieber In GRegler
+            Schieber.Height = CInt(26 * Mass)
+        Next
+        For Each Zahl In GZahlen
+            Zahl.Width = CInt(70 * Mass)
+        Next
+        ZTiefe.Width = CInt(70 * Mass) : ZHoehe.Width = ZTiefe.Width
     End Sub
     Private Sub FahrtGrundLaden()
         GrundFahrt = New FahrTempo()                                                              ' Ohne Registryeintrag mit 35000 beginnen.
@@ -127,12 +171,6 @@ Partial Public Class EinstPanel
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing Then FahrtLeiste.Dispose() : ZLeiste.Dispose()
         MyBase.Dispose(disposing)
-    End Sub
-    Friend Sub ReiterZusatz(Titel As String, Inhalt As Control)                                   ' Reiter mit eigener Bedienung statt Werteliste.
-        Dim Seite As New TabPage(Titel) With {.UseVisualStyleBackColor = True}
-        Seite.Controls.Add(Inhalt)
-        Reiter.TabPages.Add(Seite)
-        ReiterLaden()
     End Sub
     Private Sub ReiterLaden()
         Try

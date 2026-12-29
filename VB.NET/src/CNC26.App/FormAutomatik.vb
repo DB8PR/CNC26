@@ -33,6 +33,7 @@ Partial Public Class Form1
     Private Sub AutoAnzeige()
         MenuAuto.Checked = AutoScharf
         Vorschau.AutoSetzen(AutoScharf, AutoAbbruch IsNot Nothing, AutoScharf AndAlso AutoFreigabe AndAlso MenuAuto.Enabled, AutoRegulaer AndAlso Not Verbindung.AutoKehrtZurueck, Verbindung.AutoPausiert, Verbindung.AutoKehrtZurueck)
+        SteuerAnzeige()
     End Sub
     Private Async Sub AutoBedienen(Start As Boolean)
         If Not Start Then

@@ -267,7 +267,7 @@ static class ReferenzPruefung {
    try{
     Task.Run(()=>(Task)auto.Invoke(verb,new object[]{verb.Kennung,bahn,100d,0d,null,CancellationToken.None})!).GetAwaiter().GetResult();
     throw new Exception("Automatik startet ohne X/Y-Bezug nach einem Neustart");
-   }catch(InvalidOperationException e){Fordern(e.Message.Contains("X/Y-Nullpunkt")&&erfolg.Tx.IsEmpty,"Automatik lehnt fehlenden X/Y-Bezug nicht vor dem ersten Telegramm ab");}
+   }catch(InvalidOperationException e){Fordern(e.Message.Contains("X/Y-Nullpunkt")&&erfolg.Tx.All(x=>x.StartsWith("PUMPE:0:")),"Automatik lehnt fehlenden X/Y-Bezug nicht vor dem ersten Telegramm ab");}
   }
   var frisch=new Port();
   using(var verb=Verbinden(frisch,false)){

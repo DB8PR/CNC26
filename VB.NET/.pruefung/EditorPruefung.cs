@@ -51,8 +51,9 @@ static class EditorPruefung {
    if(werkzeuge.Count!=3 || werkzeuge.Any(k=>!k.Available)) throw new Exception("Editorwerkzeuge fehlen");
    for(int i=0;i<3;i++) {
     if(!edit.Checked)edit.PerformClick();
-    if(!leiste.Items[i].Enabled)throw new Exception("Bedientaste im Editor nicht erreichbar");
-    leiste.Items[i].PerformClick();
+    var taste=(ToolStripButton)typeof(VorschauLeiste).GetProperty(new[]{"StartTaste","PauseTaste","StopTaste"}[i],BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(leiste);
+    if(!taste.Enabled)throw new Exception("Bedientaste im Editor nicht erreichbar");
+    taste.PerformClick();
     if(edit.Checked || werkzeuge.Any(k=>k.Available))throw new Exception("Bedientaste beendet Editor nicht");
     var takt=(Timer)typeof(VorschauLeiste).GetField("Takt",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(leiste);
     if(takt.Enabled!=(i==0))throw new Exception("Bedienfunktion nach Editorende falsch");

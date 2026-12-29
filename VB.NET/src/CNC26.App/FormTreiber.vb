@@ -1,8 +1,7 @@
 Imports System.Threading.Tasks
-' Rot bedeutet bestätigte Treiberfreigabe; der physische EN-Ausgang ist dann Low.
+' Die grüne Lampe bedeutet bestätigte Treiberfreigabe; der physische EN-Ausgang ist dann Low.
 Partial Public Class Form1
-    Private ReadOnly BtnTreiber As New Button With {.Text = "EN ?", .Size = New Size(100, 25), .FlatStyle = FlatStyle.Flat, .UseVisualStyleBackColor = False, .Enabled = False}
-    Private ReadOnly TreiberTaste As New ToolStripControlHost(BtnTreiber) With {.Alignment = ToolStripItemAlignment.Right, .AutoSize = False, .Size = New Size(104, 27)}
+    Private ReadOnly BtnTreiber As New RundKnopf("Enable" & vbCrLf & "Motoren") With {.Text = "EN ?", .Enabled = False}
     Private Sub TreiberEinrichten()
         AddHandler BtnTreiber.Click, AddressOf TreiberKlick
         AddHandler Verbindung.EnNeu, AddressOf TreiberStatusNeu
@@ -46,8 +45,7 @@ Partial Public Class Form1
         Dim Wert = Verbindung.EnAn
         BtnTreiber.Enabled = Verbindung.IstVerbunden AndAlso Not VerbBeschaeftigt
         BtnTreiber.Text = If(Not Verbindung.IstVerbunden, "EN –", If(Not Wert.HasValue, "EN ?", If(Wert.Value, "EN EIN", "EN AUS")))
-        BtnTreiber.BackColor = If(Verbindung.IstVerbunden AndAlso Wert.GetValueOrDefault(), Color.Firebrick, SystemColors.Control)
-        BtnTreiber.ForeColor = If(BtnTreiber.BackColor = Color.Firebrick, Color.White, SystemColors.ControlText)
-        TreiberTaste.ToolTipText = If(Not Wert.HasValue, "Treiberfreigabe unbekannt; klicken fragt ab.", "Bestätigte Treiberfreigabe; klicken schaltet " & If(Wert.Value, "aus und stoppt eine laufende Fahrt.", "ein. BASCOM schaltet nach drei Sekunden ohne Fahrt wieder ab."))
+        BtnTreiber.An = If(Verbindung.IstVerbunden, Wert, Nothing)
+        TippSetzen(BtnTreiber, If(Not Wert.HasValue, "Treiberfreigabe unbekannt; klicken fragt ab.", "Bestätigte Treiberfreigabe; klicken schaltet " & If(Wert.Value, "aus und stoppt eine laufende Fahrt.", "ein. BASCOM schaltet nach drei Sekunden ohne Fahrt wieder ab.")))
     End Sub
 End Class

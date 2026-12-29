@@ -36,6 +36,7 @@ static class SpindelPruefung {
  static async Task Verbinden(MaschinenVerb v,string port="COM14"){
   var funde=await v.SuchenAsync(new[]{port},128000);Fordern(funde.Count==1,"ID fehlt");Fordern(await v.AuswaehlenAsync(funde[0]),"Auswahl fehlgeschlagen");
  }
+ static bool? Lampe(Button taste)=>(bool?)taste.GetType().GetProperty("An").GetValue(taste);
  static object Feld(object o,string name)=>typeof(Form1).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(o);
  static object Ruf(object o,string name)=>typeof(Form1).GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,null);
  static void Pumpen(Func<bool> fertig){var uhr=System.Diagnostics.Stopwatch.StartNew();while(!fertig()&&uhr.ElapsedMilliseconds<2000){Application.DoEvents();Thread.Sleep(2);}Fordern(fertig(),"UI-Aktion nicht abgeschlossen");}
@@ -86,26 +87,26 @@ static class SpindelPruefung {
    using var f=new TestFenster(v);
    f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-2500,-2500);f.Show();
    var taste=(Button)Feld(f,"BtnSpindel");var abfrage=(Task)Ruf(f,"SpindelAbfragen");Pumpen(()=>abfrage.IsCompleted);abfrage.GetAwaiter().GetResult();Anzeige(f);
-   Fordern(taste.Text=="Spindel EIN"&&taste.BackColor==Color.Firebrick&&taste.Enabled,"Bestätigte Spindel leuchtet nicht rot");
-   using(var bild=new Bitmap(f.MainMenuStrip.Width,f.MainMenuStrip.Height)){f.MainMenuStrip.DrawToBitmap(bild,new Rectangle(Point.Empty,bild.Size));bild.Save(".pruefung/SpindelEin.png");}
-   taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(taste.Text=="Spindel AUS"&&taste.BackColor!=Color.Firebrick&&!uiport.An,"Taste schaltet nicht bestätigt aus");
-   taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(taste.BackColor==Color.Firebrick&&uiport.An,"Taste schaltet nicht bestätigt ein");
+   Fordern(taste.Text=="Spindel EIN"&&Lampe(taste)==true&&taste.Enabled,"Lampe zeigt die laufende Spindel nicht");
+   using(var bild=new Bitmap(taste.Width,taste.Height)){taste.DrawToBitmap(bild,new Rectangle(Point.Empty,bild.Size));bild.Save(".pruefung/SpindelEin.png");}
+   taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(taste.Text=="Spindel AUS"&&Lampe(taste)!=true&&!uiport.An,"Taste schaltet nicht bestätigt aus");
+   taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(Lampe(taste)==true&&uiport.An,"Taste schaltet nicht bestätigt ein");
    uiport.Stumm=true;abfrage=v.SpindelPruefenAsync();Pumpen(()=>abfrage.IsCompleted);Anzeige(f);
    uiport.Stumm=false;uiport.An=false;
    int vorErstklick=uiport.Befehle.Count;
    taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);
    Fordern(uiport.An&&taste.Text=="Spindel EIN"&&uiport.Befehle.Skip(vorErstklick).Take(2).SequenceEqual(new[]{"SPINDEL?::::::\n","SPINDEL:1:::::\n"}),"Erster Klick fragt nicht ab und schaltet danach ein");
-   uiport.Stumm=true;taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(taste.Text=="Spindel ?"&&taste.BackColor!=Color.Firebrick,"Unbekannter Zustand wird falsch angezeigt");
+   uiport.Stumm=true;taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);Fordern(taste.Text=="Spindel ?"&&Lampe(taste)!=true,"Unbekannter Zustand wird falsch angezeigt");
    int schalten=uiport.Befehle.Count(t=>t.StartsWith("SPINDEL:"));taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);
    Fordern(uiport.Befehle.Count(t=>t.StartsWith("SPINDEL:"))==schalten,"Unbekannter Zustand schaltet blind");
    int vorEmpfang=uiport.Befehle.Count;uiport.Einspeisen("SPINDEL?:1:::::\r\n");
    var nachlesen=v.MeldungenLesenAsync();Pumpen(()=>nachlesen.IsCompleted);nachlesen.GetAwaiter().GetResult();
    Ruf(f,"SpindelStatusNeu"); // Zustandsereignis auf dem UI-Thread des Konsolen-Prüfprogramms ausführen.
    Pumpen(()=>taste.Text=="Spindel EIN");Anzeige(f);
-   Fordern(taste.BackColor==Color.Firebrick&&uiport.Befehle.Count==vorEmpfang,"Späte Antwort aktualisiert Taste nicht ohne neue Anfrage");
+   Fordern(Lampe(taste)==true&&uiport.Befehle.Count==vorEmpfang,"Späte Antwort aktualisiert Taste nicht ohne neue Anfrage");
    uiport.Stumm=false;uiport.An=true;taste.PerformClick();Pumpen(()=>taste.Enabled);Anzeige(f);
    Fordern(taste.Text=="Spindel AUS"&&!uiport.An,"Nach später Antwort fragt die Taste weiterhin nur ab statt zu schalten");
-   v.TrennenAsync().GetAwaiter().GetResult();Anzeige(f);Fordern(!taste.Enabled&&taste.BackColor!=Color.Firebrick,"Getrennte Taste bleibt aktiv");f.Hide();
+   v.TrennenAsync().GetAwaiter().GetResult();Anzeige(f);Fordern(!taste.Enabled&&Lampe(taste)!=true,"Getrennte Taste bleibt aktiv");f.Hide();
   }
 
   Exception nativFehler=null;string phase="Start";
@@ -121,7 +122,7 @@ static class SpindelPruefung {
       var taste=(Button)Feld(f,"BtnSpindel");port.Stumm=true;phase="Abfrage";await v.SpindelPruefenAsync();phase="Anzeige";Anzeige(f);
       port.Einspeisen("SPINDEL?:1:::::\r\n");int vorher=port.Befehle.Count;
       var uhr=System.Diagnostics.Stopwatch.StartNew();while(taste.Text!="Spindel EIN"&&uhr.ElapsedMilliseconds<1000)await Task.Delay(10);
-      Fordern(taste.Text=="Spindel EIN"&&taste.BackColor==Color.Firebrick&&port.Befehle.Count==vorher,"Laufender Empfang aktualisiert echte WinForms-Oberfläche nicht");
+      Fordern(taste.Text=="Spindel EIN"&&Lampe(taste)==true&&port.Befehle.Count==vorher,"Laufender Empfang aktualisiert echte WinForms-Oberfläche nicht");
       port.Stumm=false;taste.PerformClick();uhr.Restart();while(!taste.Enabled&&uhr.ElapsedMilliseconds<1000)await Task.Delay(10);
       Fordern(taste.Text=="Spindel AUS"&&!port.An,"Nächster Klick im echten UI-Kontext schaltet nicht");
      }catch(Exception fehler){nativFehler=fehler;}finally{f.Hide();Application.ExitThread();}
@@ -130,6 +131,6 @@ static class SpindelPruefung {
    }catch(Exception fehler){nativFehler=fehler;}
   });
   uiThread.IsBackground=true;uiThread.SetApartmentState(ApartmentState.STA);uiThread.Start();Fordern(uiThread.Join(5000),"Nativer UI-Test hängt: "+phase);if(nativFehler!=null)throw nativFehler;
-  Console.WriteLine("Spindel geprüft: aktuelle BASCOM-Befehle, Startabfrage ohne Schalten, bestätigtes EIN/AUS, roter Taster, unbekannter Zustand, genau einmal Schalten, zwei Statusversuche, Maschinenwechsel, gemessene Rohbytes, späte Teilantworten, laufende Anzeige und USB-Fehler. Keine echte Hardware geschaltet.");
+  Console.WriteLine("Spindel geprüft: aktuelle BASCOM-Befehle, Startabfrage ohne Schalten, bestätigtes EIN/AUS, grüne Lampe, unbekannter Zustand, genau einmal Schalten, zwei Statusversuche, Maschinenwechsel, gemessene Rohbytes, späte Teilantworten, laufende Anzeige und USB-Fehler. Keine echte Hardware geschaltet.");
  }
 }

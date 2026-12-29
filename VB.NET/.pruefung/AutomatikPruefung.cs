@@ -79,20 +79,22 @@ static class AutomatikPruefung {
    var lage=(IntPtr)((ort.Y<<16)|(ort.X&0xFFFF));
    PostMessage(traeger.Handle,0x202,IntPtr.Zero,lage);Application.DoEvents();Application.DoEvents();
   }
-  foreach(var name in new[]{"BtnZNull","BtnXYNull","BtnWerkzeug"}){
+  foreach(var name in new[]{"BtnZNull","BtnXYNull","BtnWerkzeug","BtnPumpe","BtnSpindel","BtnLicht","BtnTreiber","BtnXMinus","BtnXPlus","BtnYPlus","BtnYMinus","BtnZPlus","BtnZMinus"}){
    var taste=Feld<Button>(form,name);var vorher=gemeldet;
    Fordern(!taste.Enabled,name+" ist ohne Maschine nicht deaktiviert");
    Tippen(taste.Parent!,new System.Drawing.Point(taste.Left+taste.Width/2,taste.Top+taste.Height/2));
    Fordern(gemeldet==vorher+1,"Ohne Maschine fehlt der Hinweis bei "+name);
   }
-  foreach(var name in new[]{"BtnSignal","SpindelTaste","PumpeTaste","TreiberTaste"}){
+  foreach(var name in new[]{"BtnSignal"}){
    var eintrag=Feld<ToolStripItem>(form,name);var zahl=gemeldet;
    Tippen(eintrag.Owner!,new System.Drawing.Point(eintrag.Bounds.Left+eintrag.Width/2,eintrag.Bounds.Top+eintrag.Height/2));
    Fordern(gemeldet==zahl+1,"Ohne Maschine fehlt der Hinweis bei "+name);
   }
   form.Close();
  }
+ static bool? Lampe(Button taste)=>(bool?)taste.GetType().GetProperty("An")!.GetValue(taste);
  public static void Pruefen(string pfad){
+  WindowsFormsSynchronizationContext.AutoInstall=false; // DoEvents stellt den UI-Kontext sonst ab, Await liefe auf einem Nebenthread weiter.
   SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
   OhneMaschinePruefen();
   var port=new TestPort();
@@ -106,9 +108,9 @@ static class AutomatikPruefung {
   Feld<System.Windows.Forms.Timer>(form,"EmpfangTimer").Stop();
   var v=Feld<VorschauLeiste>(form,"Vorschau");
   var arm=Feld<ToolStripMenuItem>(form,"MenuAuto");
-  var start=v.Items.OfType<ToolStripButton>().Single(knopf=>knopf.Text=="▶ Start");
-  var stopp=v.Items.OfType<ToolStripButton>().Single(knopf=>knopf.Text=="■ Stopp");
-  var pause=v.Items.OfType<ToolStripButton>().Single(knopf=>knopf.Text=="Ⅱ Pause");
+  var start=(ToolStripButton)typeof(VorschauLeiste).GetProperty("StartTaste",Privat|BindingFlags.Public)!.GetValue(v)!;
+  var stopp=(ToolStripButton)typeof(VorschauLeiste).GetProperty("StopTaste",Privat|BindingFlags.Public)!.GetValue(v)!;
+  var pause=(ToolStripButton)typeof(VorschauLeiste).GetProperty("PauseTaste",Privat|BindingFlags.Public)!.GetValue(v)!;
   var panel=Feld<EinstPanel>(form,"EinstWerte");
   var diagnose=Feld<TextBox>(form,"Diagnose");
   var pumpe=Feld<Button>(form,"BtnPumpe");
@@ -117,12 +119,13 @@ static class AutomatikPruefung {
   Fordern(port.Gesendet.Contains("PUMPE?::::::\n")&&port.Gesendet.Any(t=>t.StartsWith("PUMPE:1:"))&&port.Pumpe,"Pumpe wurde nicht abgefragt und eingeschaltet");
   pumpe.PerformClick();
   Warte(()=>pumpe.Enabled&&pumpe.Text=="Pumpe AUS");
-  Fordern(port.Gesendet.Any(t=>t.StartsWith("PUMPE:0:"))&&!port.Pumpe&&pumpe.BackColor==System.Drawing.Color.Firebrick,"Pumpe AUS ist nicht bestätigt oder nicht rot");
+  Fordern(port.Gesendet.Any(t=>t.StartsWith("PUMPE:0:"))&&!port.Pumpe&&Lampe(pumpe)==false,"Pumpe AUS ist nicht bestätigt oder die Lampe leuchtet");
   var znull=Feld<Button>(form,"BtnZNull");
   var fragen=new List<string>();var antworten=new Queue<bool>();
-  typeof(Form1).GetField("Frage",Privat)!.SetValue(form,new Func<string,string,bool>((titel,_)=>{fragen.Add(titel);return antworten.Count>0&&antworten.Dequeue();}));
+  typeof(Form1).GetField("Frage",Privat)!.SetValue(form,new Func<string,string,bool?>((titel,_)=>{fragen.Add(titel);return antworten.Count>0?antworten.Dequeue():null;}));
   var zblink=Feld<System.Windows.Forms.Timer>(form,"ZBlink");
   Fordern(znull.BackColor==System.Drawing.Color.RoyalBlue&&!zblink.Enabled,"Z-Null anfangs nicht dauerhaft blau");
+  typeof(EinstPanel).GetField("RegFahrt",Privat)!.SetValue(panel,@"Software\Bork\CNC26Pruefung"); // Testwerte nicht in die echten Grundwerte schreiben.
   var hoehe=PanelFeld<NumericUpDown>(panel,"ZHoehe");
   var tiefe=PanelFeld<NumericUpDown>(panel,"ZTiefe");
   Fordern(hoehe.Increment==0.1m&&tiefe.Increment==0.1m&&hoehe.DecimalPlaces==1&&tiefe.DecimalPlaces==1,"Z-Steller nicht in 0,1 mm");
@@ -134,7 +137,8 @@ static class AutomatikPruefung {
   var daten=new Maschinendaten{SchritteX=100,SchritteY=200,SchritteZ=100};
   typeof(EinstPanel).GetField("Daten",Privat)!.SetValue(panel,daten);
   panel.ProjektFahrtSetzen(new FahrTempo{G1=46000,G2=47000,G3=40000});
-  start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==2&&fragen[0].Contains("Überfahrhöhe")&&fragen[1].Contains("Werkstückoberfläche")&&start.Enabled,"Ohne Z-Null fehlen die beiden Fragen oder die Maschine fährt");
+  start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==1&&fragen[0].Contains("neu einrichten")&&!verb.ZBereit&&start.Enabled,"Abbrechen der Z-Frage setzt Null oder fährt");
+  fragen.Clear();antworten.Enqueue(true);start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==2&&fragen[1].Contains("Werkstückoberfläche")&&!verb.ZBereit,"Neu einrichten ohne Berührung bewegt oder setzt Null");
   Fordern(zblink.Enabled,"Start ohne Z-Null aktiviert das Blinken nicht");
   Warte(()=>znull.BackColor==System.Drawing.Color.Firebrick);
   Warte(()=>znull.BackColor==System.Drawing.Color.RoyalBlue);
@@ -353,10 +357,10 @@ static class AutomatikPruefung {
   Warte(()=>werkzeug.Enabled);
   Fordern(port.Gesendet.Contains("STOP::::::\n")&&!verb.WerkzeugOben&&!verb.ZBereit,"Stopp der Werkzeugwechselfahrt wird nicht quittiert oder lässt Z-Null freigegeben");
   pumpe.PerformClick();Warte(()=>pumpe.Enabled&&port.Pumpe);
-  verb.ZVergessen();port.Gesendet.Clear();antworten.Enqueue(true);
+  verb.ZVergessen();port.Gesendet.Clear();antworten.Enqueue(false);
   var frageLauf=(Task<bool>)typeof(Form1).GetMethod("ZNullErfragen",Privat)!.Invoke(form,null)!;Warte(()=>frageLauf.IsCompleted);
   var flaeche=(long)typeof(MaschinenVerb).GetMethod("ZBezugLesen",Privat)!.Invoke(verb,new object[]{(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!})!;
-  Fordern(frageLauf.Result&&verb.ZBereit&&!port.Gesendet.Any(t=>t.StartsWith("F:"))&&flaeche==port.Z-(long)Math.Round((double)panel.ZLesen().Ueberfahrt*(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!),"Ja auf Überfahrhöhe setzt Null falsch oder fährt");
+  Fordern(frageLauf.Result&&verb.ZBereit&&!port.Gesendet.Any(t=>t.StartsWith("F:"))&&flaeche==port.Z-(long)Math.Round((double)panel.ZLesen().Ueberfahrt*(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!),"Nein bei neu einrichten setzt Null nicht unter der Überfahrhöhe oder fährt");
   Task.Run(()=>verb.TrennenAsync()).GetAwaiter().GetResult();Fordern(!verb.ZBereit,"Z-Bezug überlebt das Trennen");
   Fordern(!port.Pumpe,"Pumpe läuft nach dem Trennen weiter");
   Console.WriteLine("XYZ geprüft: Nullsetzen, 0,1-mm-Steller, G1/G2/G3, Spindelfolge, direkte Überfahrhöhe, passive Tiefe, Live-G, Projektspeicherung, Richtungsumkehr, Stopp mit Rückfahrt, Pause/Restweg, zweiter Stopp und Zeitablauf mit und ohne Bestätigung, Pumpenschaltung und Werkzeugwechsel mit einstellbaren Wegen, eingefrorener Abfahrt je Wechsel, Abbruch und neuem Z-Bezug.");

@@ -12,8 +12,10 @@ Partial Public Class EinstPanel
     Private Sub ZLeisteBauen()
         ZLeiste.Controls.Add(New Label With {.Text = "Eintauchen (mm)", .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
         ZLeiste.Controls.Add(ZTiefe)
+        ZLeiste.SetFlowBreak(ZTiefe, True)
         ZLeiste.Controls.Add(New Label With {.Text = "Überfahrt (mm)", .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
         ZLeiste.Controls.Add(ZHoehe)
+        ZLeiste.SetFlowBreak(ZHoehe, True)
         AddHandler ZTiefe.ValueChanged, AddressOf ZGeaendert
         AddHandler ZHoehe.ValueChanged, AddressOf ZGeaendert
     End Sub

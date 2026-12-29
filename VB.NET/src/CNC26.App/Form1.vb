@@ -65,11 +65,10 @@ Partial Public Class Form1
                                   End Sub
         Dim MenuEnde As New ToolStripMenuItem("CNC26 &beenden", Nothing, Sub() Close())
         StdMenu.Items.AddRange({MenuHilfe, BtnSignal, MenuEnde})
-        StdMenu.Items.Add(SpindelTaste)
-        StdMenu.Items.Add(TreiberTaste)
-        StdMenu.Items.Add(PumpeTaste)
+        StdMenu.BackColor = Color.Gainsboro
+        StdMenu.ForeColor = Color.Navy
         MainMenuStrip = StdMenu
-        Dim StdStatus As New StatusStrip With {.ShowItemToolTips = True}
+        Dim StdStatus As New StatusStrip With {.ShowItemToolTips = True, .BackColor = FarbeLeiste}
         StdStatus.Items.Add(StdVerb)
         StdStatus.Items.Add(StdMaus)
         StdStatus.Items.Add(StdRaster)
@@ -105,18 +104,8 @@ Partial Public Class Form1
         Seiten.AddRange({Zeichnung, Quelle, Einst})
         Zeichenfeld.Controls.AddRange({Zeichnung, Quelle, Einst})
         SeiteZeigen(0)
-        Dim Aufbau As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 6}
-        Aufbau.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 38))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.AutoSize))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.AutoSize))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 26))
-        Aufbau.RowStyles.Add(New RowStyle(SizeType.Absolute, 100))
-        Aufbau.Controls.Add(Zeichenfeld, 0, 0)
-        Aufbau.Controls.Add(Vorschau, 0, 1)
-        Aufbau.Controls.Add(EinstWerte.FahrtLeiste, 0, 2)
-        Aufbau.Controls.Add(EinstWerte.ZLeiste, 0, 3)
+        SteuerungEinrichten()
+        OberflaecheBauen(Zeichenfeld)
         AddHandler Vorschau.Position, AddressOf Bild.PositionSetzen
         AddHandler Vorschau.AutoWunsch, AddressOf AutoBedienen
         AddHandler Vorschau.AutoPauseWunsch, AddressOf AutoPauseBedienen
@@ -162,9 +151,7 @@ Partial Public Class Form1
         AddHandler Vorschau.RasterWunsch, AddressOf EinstWerte.RasterSetzen
         AddHandler Vorschau.EinpassenWunsch, AddressOf Bild.AnsichtEinpassen
         AddHandler Bild.MausMass, AddressOf MausMasse
-        Aufbau.Controls.Add(New Label With {.Text = "Diagnose", .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleLeft}, 0, 4)
         DiagnoseEintrag("Bildschirmvorschau ohne Maschinenansteuerung.")
-        Aufbau.Controls.Add(Diagnose, 0, 5)
         Controls.Add(Aufbau)
         Controls.Add(StdStatus)
         Controls.Add(StdMenu)
@@ -179,6 +166,7 @@ Partial Public Class Form1
         Verbindung.TempoVorgeben(EinstWerte.FahrtLesen())
         OhneMaschineEinrichten()
         RueckNeu()
+        Skalieren()
     End Sub
     Private Sub EinstSchliessen()
         SeiteZeigen(0)

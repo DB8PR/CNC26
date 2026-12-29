@@ -181,9 +181,21 @@ Public NotInheritable Class GerProtokoll
         Return Telegramm("PUMPE", If(Ein, "1", "0"), Impuls.ToString(Inv), Pause.ToString(Inv), "", "") ' Ab Firmware 11.0 taktet BM selbst.
     End Function
     Public Shared Function PumpeLesen(Text As String) As Boolean?
-        If Not (Text.StartsWith("PUMPE?:", StringComparison.Ordinal) OrElse Text.StartsWith("PUMPE:", StringComparison.Ordinal)) Then Return Nothing
+        Return SchalterLesen(Text, "PUMPE")
+    End Function
+    Public Shared Function LichtFrage() As String
+        Return HandSteuerBefehl("LICHT?")
+    End Function
+    Public Shared Function LichtBefehl(Ein As Boolean) As String
+        Return Telegramm("LICHT", If(Ein, "1", "0"), "", "", "", "")
+    End Function
+    Public Shared Function LichtLesen(Text As String) As Boolean?
+        Return SchalterLesen(Text, "LICHT")
+    End Function
+    Private Shared Function SchalterLesen(Text As String, Name As String) As Boolean?
+        If Not (Text.StartsWith(Name & "?:", StringComparison.Ordinal) OrElse Text.StartsWith(Name & ":", StringComparison.Ordinal)) Then Return Nothing
         Dim Felder = Text.Split(":"c)
-        If Felder.Length <> 7 OrElse Felder(6) <> "" OrElse Felder(5) <> If(Felder(0) = "PUMPE?", "OK", "WERT") OrElse Felder.Skip(2).Take(3).Any(Function(Feld) Not ReserveLeer(Feld)) Then Return Nothing
+        If Felder.Length <> 7 OrElse Felder(6) <> "" OrElse Felder(5) <> If(Felder(0) = Name & "?", "OK", "WERT") OrElse Felder.Skip(2).Take(3).Any(Function(Feld) Not ReserveLeer(Feld)) Then Return Nothing
         Select Case Felder(1).Trim()
             Case "1" : Return True
             Case "0" : Return False

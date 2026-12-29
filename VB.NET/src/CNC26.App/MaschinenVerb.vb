@@ -208,7 +208,7 @@ Partial Public NotInheritable Class MaschinenVerb
             LetztesTx = "" : LetztesRx = ""
             ZVergessen() : WerkzeugVergessen()
             _SpindelAn = Nothing : _EnAn = Nothing : MeldungsPuffer.Clear()
-            PumpeStatusSetzen(Nothing)
+            PumpeStatusSetzen(Nothing) : LichtStatusSetzen(Nothing)
             Pruefungen.Clear()
             XYBezugNoetig = False
             FahrwerteNeu = Nothing
@@ -555,6 +555,13 @@ Partial Public NotInheritable Class MaschinenVerb
                         MeldungsPuffer.Clear()
                         Continue For
                     End If
+                    Dim Lichtwert = GerProtokoll.LichtLesen(Zeile)
+                    If Lichtwert.HasValue Then
+                        LichtStatusSetzen(Lichtwert)
+                        EmpfangProtokollieren(Port, Zeile)
+                        MeldungsPuffer.Clear()
+                        Continue For
+                    End If
                     Dim Wert = GerProtokoll.SpindelLesen(Zeile)
                     If Wert.HasValue Then
                         _SpindelAn = Wert : Ergebnis = Wert
@@ -590,7 +597,7 @@ Partial Public NotInheritable Class MaschinenVerb
         Return Ergebnis
     End Function
     Private Sub NeustartVerarbeiten()
-        PumpeStatusSetzen(Nothing)
+        PumpeStatusSetzen(Nothing) : LichtStatusSetzen(Nothing)
         XYBezugNoetig = True
         FahrwerteNeu = True
         If AutoEmpfang Then AutoNeustart = True
@@ -668,7 +675,7 @@ Partial Public NotInheritable Class MaschinenVerb
         KandidatenLeeren()
         Dim Alt = Kanal
         Kanal = Nothing : _Kennung = Nothing : _Port = "" : _Baudrate = 0 : _SpindelAn = Nothing : _EnAn = Nothing
-        PumpeStatusSetzen(Nothing)
+        PumpeStatusSetzen(Nothing) : LichtStatusSetzen(Nothing)
         Bremst = False
         XYBezugNoetig = False
         FahrwerteNeu = Nothing

@@ -1,4 +1,4 @@
-﻿Imports CNC26.Core
+Imports CNC26.Core
 Imports System.Threading
 ' Z 0 wird an der Werkstückoberfläche gesetzt; +Z hebt ab, -Z taucht ein.
 Partial Public Class Form1
@@ -44,17 +44,23 @@ Partial Public Class Form1
         AddHandler EinstWerte.WerkzeugWegeNeu, AddressOf WerkzeugTippAkt
         AddHandler EinstWerte.ZNeu, AddressOf ZGeaendert
     End Sub
-    Friend Frage As Func(Of String, String, Boolean)                                             ' Ersetzbar für Prüfprogramme.
-    Private Function ZFrage(Titel As String, Hinweis As String) As Boolean
+    Friend Frage As Func(Of String, String, Boolean?)                                            ' Ersetzbar für Prüfprogramme.
+    ' Ja: True, Nein: False, Abbrechen oder Esc: Nothing. Vorausgewählt ist die Taste, die nichts bewegt.
+    Private Function ZFrage(Titel As String, Hinweis As String, Optional MitAbbruch As Boolean = False) As Boolean?
         If Frage IsNot Nothing Then Return Frage(Titel, Hinweis)
-        Dim Ja As New TaskDialogButton("Ja"), Nein As New TaskDialogButton("Nein")
-        Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = Titel, .Text = Hinweis, .Icon = TaskDialogIcon.Warning, .AllowCancel = True, .DefaultButton = Nein}
+        Dim Ja As New TaskDialogButton("Ja"), Nein As New TaskDialogButton("Nein"), Abbruch As New TaskDialogButton("Abbrechen")
+        Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = Titel, .Text = Hinweis, .Icon = TaskDialogIcon.Warning, .AllowCancel = True}
         Seite.Buttons.Add(Ja)
         Seite.Buttons.Add(Nein)
-        Return TaskDialog.ShowDialog(Me, Seite) Is Ja
+        If MitAbbruch Then Seite.Buttons.Add(Abbruch)
+        Seite.DefaultButton = If(MitAbbruch, Abbruch, Nein)
+        Dim Wahl = TaskDialog.ShowDialog(Me, Seite)
+        If Wahl Is Ja Then Return True
+        If Wahl Is Nein Then Return False
+        Return Nothing
     End Function
     Private Function ZBeruehrt() As Boolean
-        Return ZFrage("Berührt der Fräser gerade so die Werkstückoberfläche?", "Ja: Hier ist Null, Z fährt auf Überfahrhöhe." & vbCrLf & "Nein: Nichts fährt. Erst den Fräser auf die Oberfläche absenken.")
+        Return ZFrage("Berührt der Fräser gerade so die Werkstückoberfläche?", "Ja: Hier ist Null, Z fährt auf Überfahrhöhe." & vbCrLf & "Nein: Nichts fährt. Erst den Fräser auf die Oberfläche absenken.").GetValueOrDefault()
     End Function
     Private Async Sub ZNullKlick(Sender As Object, E As EventArgs)
         If ZBeruehrt() Then Await ZFahren(True)
@@ -63,7 +69,9 @@ Partial Public Class Form1
     Private Async Function ZNullErfragen() As Threading.Tasks.Task(Of Boolean)
         Try
             Dim Ger = Verbindung.Kennung, Faktor = EinstWerte.ZFaktor(), Hoehe = EinstWerte.ZLesen().Ueberfahrt
-            If ZFrage($"Steht der Fräser noch unverändert auf Überfahrhöhe ({Hoehe:0.0} mm)?", "Ja: Null liegt um diese Höhe darunter, der Fräslauf beginnt." & vbCrLf & "Nein: Es folgt die Frage nach der Oberfläche.") Then
+            Dim Neu = ZFrage("Z-Null neu einrichten?", $"Nein: Der Fräser steht noch unverändert auf Überfahrhöhe ({Hoehe:0.0} mm). Der Fräslauf startet." & vbCrLf & "Ja: Es folgt die Frage nach der Werkstückoberfläche." & vbCrLf & "Abbrechen: Nichts passiert.", True)
+            If Neu Is Nothing Then Return False
+            If Not Neu.Value Then
                 VerbBeschaeftigt = True : VerbAnzeige()
                 Try
                     Await Verbindung.ZNullRechnenAsync(Ger, Faktor, Hoehe)
@@ -115,6 +123,7 @@ Partial Public Class Form1
         End If
         TxtZNull.Text = If(WerkzeugOben, "Werkzeug wechseln · Freiraum vor dem Absenken prüfen", If(Verbindung.ZBereit, "Z-Null gesetzt · Oberfläche = 0", "Z-Null noch nicht gesetzt"))
         TxtZNull.ForeColor = If(Verbindung.ZBereit, Color.DarkGreen, Color.Firebrick)
+        SteuerAnzeige()
     End Sub
     Private Sub WerkzeugTippAkt()
         Dim Abfahrt = Verbindung.WerkzeugAbfahrt

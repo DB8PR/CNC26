@@ -41,7 +41,7 @@ Partial Public Class Form1
         Bild.RahmenSetzen(Breite, Hoehe, RasterMm, RasterAn)
         StdRaster.Text = $"Rastung: {RasterMm:0.###} mm · F5"
         Vorschau.RasterMarkieren(RasterAn)
-        If Neu Then PlanNeu()
+        If Neu Then PlanNeu() : Skalieren()
     End Sub
     Private Sub MausMasse(X As Double, Y As Double, Breite As Double, Hoehe As Double, Laenge As Double)
         StdMaus.Text = $"Maus X: {X:0.00}  Y: {Y:0.00} mm"

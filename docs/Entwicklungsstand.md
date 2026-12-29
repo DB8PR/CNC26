@@ -2,6 +2,9 @@
 
 ## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 
+- **Plastische Tasten (29.12. abends):** 3D-Knöpfe, "Steuerungen" unten rechts auf Höhe der Diagnose, Start/Pause/Stopp nicht mehr in der Symbolleiste (Abbruch ersetzt Stopp). Automatikprüfung unzuverlässig (7 von 10; "Pause verändert Position" und "kein Ergebnis", beides schon vor dem Umbau beobachtet). An der Maschine noch nicht geprüft.
+- **Frage an der Starttaste ohne Z-Null (29.12.):** "Z-Null neu einrichten?" Nein = Fräser steht noch auf Überfahrhöhe, Fräslauf startet; Ja = Frage nach der Werkstückoberfläche; Abbrechen (vorausgewählt) = nichts. An der Maschine noch nicht geprüft.
+- **Oberfläche nach Dieters Entwurf und Anmerkungen (29.12.):** Zeichnung mit Nullpunkt links unten direkt am Lineal, Spaltenbreite folgt dem Arbeitsbereich, Größen berücksichtigen Windows-Skalierung (125 %). Rechts runde Knöpfe (mit neuem Licht), G1-G3 und Pumpe als Schieber, Z-Werte, Feld Steuerungen (Start, Pause, Abbruch, Handfahrt per Maus; beim Bearbeiten gesperrt), Symbole in der Symbolleiste, doppelte Titelzeile entfernt. Noch nicht an der Maschine geprüft, nicht committet. Offen: Fräser-Grafik; Ansicht Bearbeiten über der rechten Spalte; Zeichnung in Fräsen umbenennen; Tasten farbig ausfüllen zurückgestellt. Prüfung --referenz berichtigt: Beim abgelehnten Start ohne XY-Bezug ist "Pumpe aus" als Telegramm erlaubt.
 - **Pumpe:** hängt direkt an X2, PA6 = 1 ist EIN (ULN2003). Bisher sendete CNC26 die Polarität verkehrt herum.
 - **V11 (kompiliert, an der Maschine getestet):** PUMPE:1:Impuls:Pause:: taktet die Pumpe selbst (Timer0, 1 ms), Impuls 1 bis 100 ms, Pause 1000 bis 5000 ms, PUMPE:0 stoppt. Flash 16370 von 16384 Byte, nur 14 Byte frei.
 - **CNC26:** Einstellungen, Reiter „Pumpe“ mit den Schiebern Impulsbreite und Pause (Registry Software\Bork\CNC26\Pumpe).

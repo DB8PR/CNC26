@@ -48,9 +48,9 @@ Public Class VorschauLeiste
     Private ReadOnly Takt As New Timer With {.Interval = 25}
     Private ReadOnly Uhr As New Stopwatch()
     Private Const TippVorschau As String = "Zeigt die Fräsbahn am Bildschirm. Zum Fräsen Maschine → Automatik starten wählen."
-    Private ReadOnly BtnStart As New ToolStripButton("▶ Start") With {.ToolTipText = TippVorschau, .Enabled = False}
-    Private ReadOnly BtnPause As New ToolStripButton("Ⅱ Pause") With {.ToolTipText = "Bildschirmvorschau anhalten", .Enabled = False}
-    Private ReadOnly BtnStop As New ToolStripButton("■ Stopp") With {.ToolTipText = "Vorschau stoppen und zum Anfang zurücksetzen", .Enabled = False}
+    Private ReadOnly BtnStart As New ToolStripButton("Start") With {.ToolTipText = TippVorschau, .Enabled = False}
+    Private ReadOnly BtnPause As New ToolStripButton("Pause") With {.ToolTipText = "Bildschirmvorschau anhalten", .Enabled = False}
+    Private ReadOnly BtnStop As New ToolStripButton("Stopp") With {.ToolTipText = "Vorschau stoppen und zum Anfang zurücksetzen", .Enabled = False}
     Private ReadOnly Anzeige As New ToolStripLabel("Keine Vorschau geladen")
     Private Wege As New List(Of GerberLinie)
     Private AutoModus As Boolean, AutoAktiv As Boolean, AutoFrei As Boolean, ModusGezeigt As Boolean
@@ -102,10 +102,15 @@ Public Class VorschauLeiste
         AutoSize = False
         GripStyle = ToolStripGripStyle.Hidden
         ShowItemToolTips = True
-        Items.AddRange({BtnStart, BtnPause, BtnStop, New ToolStripSeparator(), BtnKontur, BtnFahrweg, BtnRaster, New ToolStripSeparator(), Anzeige})
+        ImageScalingSize = New Size(20, 20)
+        Items.AddRange({BtnKontur, BtnFahrweg, BtnRaster, New ToolStripSeparator(), Anzeige})
         Dim BtnEinpassen As New ToolStripButton("Gesamtansicht") With {.ToolTipText = "Passt alle Konturen in die Zeichenfläche ein. Bei leerer Zeichnung wird der Arbeitsbereich eingepasst. Mausrad zoomt."}
         AddHandler BtnEinpassen.Click, Sub() RaiseEvent EinpassenWunsch()
         Items.Insert(Items.IndexOf(Anzeige), BtnEinpassen)
+        SymbolSetzen(BtnKontur, "Konturen", Color.Navy)
+        SymbolSetzen(BtnFahrweg, "Leerfahrten", Color.Navy)
+        SymbolSetzen(BtnRaster, "Raster", Color.DimGray)
+        SymbolSetzen(BtnEinpassen, "Gesamtansicht", Color.Navy)
         AddHandler BtnRaster.CheckedChanged, Sub() RaiseEvent RasterWunsch(BtnRaster.Checked)
         For Each Titel As String In {"Linie", "Kreis", "Rechteck", "Kopieren", "Einfügen", "Haltesteg", "Gruppieren", "Gruppe auflösen", "Löschen", "Rückgängig"}
             Dim Knopf As New ToolStripButton(Titel) With {.Visible = False, .ToolTipText = If(Titel = "Kopieren", "Markierte Konturen kopieren und danach mit LM an die neue Position ziehen (Strg+C).", If(Titel = "Haltesteg", "Haltesteg mit LM auf eine Kontur setzen; Breite aus Einstellungen → Werkzeug. Rechtsklick entfernt einen Steg.", Titel & " zeichnen. Erneut drücken: Auswahlmodus. Escape beendet den Entwurf."))}
@@ -125,6 +130,7 @@ Public Class VorschauLeiste
             If Titel = "Automatisch: innen zuerst" Then Knopf.ToolTipText = "Werkstückgruppen nacheinander bearbeiten; innerhalb jeder Gruppe innen zuerst, äußeren Rahmen zuletzt. Ersetzt die manuelle Fräsfolge."
             If Titel <> "Fräsfolge" Then FolgeButtons.Add(Knopf)
             Items.Insert(Items.IndexOf(Anzeige), Knopf)
+            If Titel = "Fräsfolge" Then SymbolSetzen(Knopf, "Fräsfolge", Color.Navy)
         Next
         AddHandler BtnKontur.CheckedChanged, Sub() RaiseEvent KonturenSichtbar(BtnKontur.Checked)
         AddHandler BtnFahrweg.CheckedChanged, Sub() RaiseEvent FahrwegeSichtbar(BtnFahrweg.Checked)
@@ -132,6 +138,26 @@ Public Class VorschauLeiste
         AddHandler BtnPause.Click, Sub() Bedienen("Pause")
         AddHandler BtnStop.Click, Sub() Bedienen("Stopp")
         AddHandler Takt.Tick, Sub() Weiter()
+    End Sub
+    ' Start, Pause und Stopp werden im Feld Steuerungen bedient; diese Einträge führen nur Zustand und Ablauf.
+    Friend ReadOnly Property StartTaste As ToolStripButton
+        Get
+            Return BtnStart
+        End Get
+    End Property
+    Friend ReadOnly Property PauseTaste As ToolStripButton
+        Get
+            Return BtnPause
+        End Get
+    End Property
+    Friend ReadOnly Property StopTaste As ToolStripButton
+        Get
+            Return BtnStop
+        End Get
+    End Property
+    Private Shared Sub SymbolSetzen(Knopf As ToolStripButton, Art As String, Farbe As Color)
+        Knopf.Image = Symbole.Zeichnen(Art, Farbe)
+        Knopf.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText
     End Sub
     Public Event EinpassenWunsch()
     Public Sub KonturenEinblenden()
