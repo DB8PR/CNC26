@@ -68,6 +68,7 @@ Partial Public Class Form1
         StdMenu.Items.Add(SpindelTaste)
         StdMenu.Items.Add(TreiberTaste)
         StdMenu.Items.Add(PumpeTaste)
+        StdMenu.Items.Add(MenuDosis)
         MainMenuStrip = StdMenu
         Dim StdStatus As New StatusStrip With {.ShowItemToolTips = True}
         StdStatus.Items.Add(StdVerb)

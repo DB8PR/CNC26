@@ -2,6 +2,54 @@ Partial Public Class Form1
     Private ReadOnly BtnPumpe As New Button With {.Text = "Pumpe", .Size = New Size(112, 25), .FlatStyle = FlatStyle.Flat, .UseVisualStyleBackColor = False, .Enabled = False}
     Private ReadOnly PumpeTaste As New ToolStripControlHost(BtnPumpe) With {.Alignment = ToolStripItemAlignment.Right, .AutoSize = False, .Size = New Size(116, 27)}
     Private PumpeBeschaeftigt As Boolean
+    Private ReadOnly MenuDosis As New ToolStripDropDownButton With {.Alignment = ToolStripItemAlignment.Right, .DisplayStyle = ToolStripItemDisplayStyle.Text}
+    Private ReadOnly RegImpuls As New TrackBar With {.Minimum = 1, .Maximum = 100, .TickFrequency = 10, .Width = 300}
+    Private ReadOnly RegPause As New TrackBar With {.Minimum = 10, .Maximum = 50, .TickFrequency = 5, .Width = 300}   ' Schritte von 0,1 s.
+    Private ReadOnly LblImpuls As New Label With {.AutoSize = True}
+    Private ReadOnly LblPause As New Label With {.AutoSize = True}
+    Private ReadOnly DosisUhr As New Timer With {.Interval = 500}                                  ' Erst nach dem Verstellen senden.
+    Private Const REG_PUMPE As String = "Software\Bork\CNC26\Pumpe"
+    Private Sub DosisEinrichten()
+        Using Schluessel = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(REG_PUMPE)
+            RegImpuls.Value = Math.Clamp(DosisWert(Schluessel, "ImpulsMs", 20), 1, 100)
+            RegPause.Value = Math.Clamp(DosisWert(Schluessel, "PauseMs", 3000) \ 100, 10, 50)
+        End Using
+        Dim Inhalt As New FlowLayoutPanel With {.FlowDirection = FlowDirection.TopDown, .AutoSize = True, .WrapContents = False, .Padding = New Padding(6)}
+        Inhalt.Controls.AddRange({LblImpuls, RegImpuls, LblPause, RegPause})
+        MenuDosis.DropDownItems.Add(New ToolStripControlHost(Inhalt))
+        DosisAnzeige()
+        AddHandler RegImpuls.ValueChanged, AddressOf DosisNeu
+        AddHandler RegPause.ValueChanged, AddressOf DosisNeu
+        AddHandler DosisUhr.Tick, AddressOf DosisSenden
+        AddHandler Disposed, Sub() DosisUhr.Dispose()
+    End Sub
+    Private Shared Function DosisWert(Schluessel As Microsoft.Win32.RegistryKey, Name As String, Vorgabe As Integer) As Integer
+        Dim Wert = Schluessel?.GetValue(Name)
+        Return If(TypeOf Wert Is Integer, CInt(Wert), Vorgabe)
+    End Function
+    Private Sub DosisAnzeige()
+        Verbindung.PumpeImpuls = RegImpuls.Value : Verbindung.PumpePause = RegPause.Value * 100
+        LblImpuls.Text = $"Impuls: {RegImpuls.Value} ms"
+        LblPause.Text = $"Pause: {RegPause.Value / 10:0.0} s"
+        MenuDosis.Text = $"Dosis {RegImpuls.Value} ms / {RegPause.Value / 10:0.0} s"
+    End Sub
+    Private Sub DosisNeu(Sender As Object, Ereignis As EventArgs)
+        DosisAnzeige()
+        DosisUhr.Stop() : DosisUhr.Start()
+    End Sub
+    Private Async Sub DosisSenden(Sender As Object, Ereignis As EventArgs)
+        If PumpeBeschaeftigt Then Return                                                           ' Der nächste Takt der Uhr versucht es wieder.
+        DosisUhr.Stop()
+        Try
+            Using Schluessel = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(REG_PUMPE)
+                Schluessel.SetValue("ImpulsMs", Verbindung.PumpeImpuls)
+                Schluessel.SetValue("PauseMs", Verbindung.PumpePause)
+            End Using
+            If Verbindung.IstVerbunden AndAlso Verbindung.PumpeAn.GetValueOrDefault() Then Await Verbindung.PumpeUmschaltenAsync(True)
+        Catch Fehler As Exception
+            DiagnoseEintrag("Pumpe: " & Fehler.Message)
+        End Try
+    End Sub
     Private Sub PumpeEinrichten()
         AddHandler BtnPumpe.Click, AddressOf PumpeKlick
         AddHandler Verbindung.PumpeNeu, AddressOf PumpeStatusNeu
@@ -9,6 +57,7 @@ Partial Public Class Form1
         Dim Tipp As New ToolTip(components)
         Tipp.SetToolTip(BtnPumpe, Hinweis)
         PumpeTaste.ToolTipText = Hinweis
+        DosisEinrichten()
     End Sub
     Private Async Sub PumpeKlick(Sender As Object, Ereignis As EventArgs)
         If PumpeBeschaeftigt OrElse Not Verbindung.IstVerbunden Then Return

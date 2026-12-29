@@ -1,5 +1,13 @@
 # CNC26 – Entwicklungsstand
 
+## Stand 29.12.2026 (Pumpentakt, Firmware V11 noch nicht kompiliert)
+
+- **Pumpe:** hängt direkt an X2, PA6 = 1 ist EIN (ULN2003). Bisher sendete CNC26 die Polarität verkehrt herum.
+- **V10:** _DebugVoll, _DebugSel und _SoftUart entfallen, nur noch _DebugTerm. Kompiliert.
+- **V11 (nicht kompiliert, nicht an der Maschine geprüft):** PUMPE:1:Impuls:Pause:: taktet die Pumpe selbst (Timer0, 1 ms), Impuls 1 bis 100 ms, Pause 1000 bis 5000 ms, PUMPE:0 stoppt. PUMPE? meldet, ob der Takt läuft.
+- **CNC26:** neuer Menüpunkt „Dosis“ mit zwei Schiebern, gespeichert in der Registry unter Software\Bork\CNC26\Pumpe. Build ohne Warnungen, Prüfungen --automatik, --verbindung und --spindel bestanden. Noch nicht am Bildschirm angesehen.
+- **Reihenfolge:** erst V11 flashen. Ältere Firmware schaltet bei PUMPE:1 die Pumpe dauerhaft ein.
+
 ## Stand 20.12.2026 (Firmware V7.7 getestet, V7.8 und Baudrate vorbereitet)
 
 - **V7.7 an der Maschine getestet:** Dieter bestätigt, dass sie tadellos läuft. Flash 15716 von 16384 Byte (95 %, V7.6: 15926 Byte), SRAM 277 Byte frei (V7.6: 49). Der neue Befehl GZ (Z-Fahrweg) wird von CNC26 noch nicht gesendet und ist nicht an der Maschine geprüft.

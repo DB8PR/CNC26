@@ -39,8 +39,8 @@ static class AutomatikPruefung {
     case "ID":empfang.Enqueue("CNC26:7029:73:0:0:IT-BORK:\r\n");break;
     case "SPINDEL":if(Zahl(1)==0||!StartSperre)Spindel=Zahl(1)!=0;if(!SpindelStumm)empfang.Enqueue($"SPINDEL:{(Spindel?1:0)}:0:0:0:WERT:\r\n");break;
     case "SPINDEL?":if(!SpindelStumm)empfang.Enqueue($"SPINDEL?:{(Spindel?1:0)}:0:0:0:OK:\r\n");break;
-    case "PUMPE":if(!PumpeStumm){Pumpe=Zahl(1)==0;empfang.Enqueue($"PUMPE:{(Pumpe?0:1)}:0:0:0:WERT:\r\n");}break;
-    case "PUMPE?":if(!PumpeStumm)empfang.Enqueue($"PUMPE?:{(Pumpe?0:1)}:0:0:0:OK:\r\n");break;
+    case "PUMPE":if(!PumpeStumm){Pumpe=Zahl(1)==1;empfang.Enqueue($"PUMPE:{(Pumpe?1:0)}:0:0:0:WERT:\r\n");}break;
+    case "PUMPE?":if(!PumpeStumm)empfang.Enqueue($"PUMPE?:{(Pumpe?1:0)}:0:0:0:OK:\r\n");break;
     case "POS?":empfang.Enqueue($"Pos?:{(Busy?0:1)}:{X}:{Y}:{Z}:OK:\r\n");break;
     case "GN":
      empfang.Enqueue($"NG:{feld[1]}:{feld[2]}:{feld[3]}:0:OK:\r\n");
@@ -88,10 +88,10 @@ static class AutomatikPruefung {
   var pumpe=Feld<Button>(form,"BtnPumpe");
   pumpe.PerformClick();
   Warte(()=>pumpe.Enabled&&pumpe.Text=="Pumpe EIN");
-  Fordern(port.Gesendet.Contains("PUMPE?::::::\n")&&port.Gesendet.Contains("PUMPE:0:::::\n")&&port.Pumpe,"Pumpe wurde nicht abgefragt und Low-aktiv eingeschaltet");
+  Fordern(port.Gesendet.Contains("PUMPE?::::::\n")&&port.Gesendet.Any(t=>t.StartsWith("PUMPE:1:"))&&port.Pumpe,"Pumpe wurde nicht abgefragt und eingeschaltet");
   pumpe.PerformClick();
   Warte(()=>pumpe.Enabled&&pumpe.Text=="Pumpe AUS");
-  Fordern(port.Gesendet.Contains("PUMPE:1:::::\n")&&!port.Pumpe&&pumpe.BackColor==System.Drawing.Color.Firebrick,"Pumpe AUS ist nicht bestätigt oder nicht rot");
+  Fordern(port.Gesendet.Any(t=>t.StartsWith("PUMPE:0:"))&&!port.Pumpe&&pumpe.BackColor==System.Drawing.Color.Firebrick,"Pumpe AUS ist nicht bestätigt oder nicht rot");
   var znull=Feld<Button>(form,"BtnZNull");
   var zblink=Feld<System.Windows.Forms.Timer>(form,"ZBlink");
   Fordern(znull.BackColor==System.Drawing.Color.RoyalBlue&&!zblink.Enabled,"Z-Null anfangs nicht dauerhaft blau");
@@ -124,7 +124,7 @@ static class AutomatikPruefung {
   var fahrten=port.Gesendet.Where(text=>text.StartsWith("F:")).ToArray();
   Fordern(fahrten.SequenceEqual(new[]{"F:100:400::46000::\n","F:::-950:46000::\n","F:::-250:40000::\n","F:200:::47000::\n","F:::1200:46000::\n","F:-300:-400::46000::\n"}),"XYZ-Folge, G1/G2/G3 oder Höhenbezug falsch: "+string.Join(" | ",fahrten));
   var alle=port.Gesendet.ToList();
-  Fordern(port.Pumpe&&alle.Contains("PUMPE:0:::::\n")&&alle.IndexOf("PUMPE:0:::::\n")<alle.IndexOf("F:100:400::46000::\n"),"Roter Start bestätigt Pumpe nicht vor erster Bewegung");
+  Fordern(port.Pumpe&&alle.Any(t=>t.StartsWith("PUMPE:1:"))&&alle.FindIndex(t=>t.StartsWith("PUMPE:1:"))<alle.IndexOf("F:100:400::46000::\n"),"Roter Start bestätigt Pumpe nicht vor erster Bewegung");
   Fordern(alle.IndexOf("SPINDEL:1:::::\n")<alle.IndexOf("F:::-950:46000::\n")&&alle.Contains("SPINDEL:1:::::\n"),"Spindel wurde nicht vor dem Absenken eingeschaltet");
   Fordern(port.X==100&&port.Y==-100&&port.Z==1037&&!port.Spindel&&start.Enabled,"Rückkehr auf Überfahrhöhe oder Spindel AUS fehlt: "+$"X={port.X} Y={port.Y} Z={port.Z} Sp={port.Spindel} Start={start.Enabled} Busy={Feld<bool>(form,"VerbBeschaeftigt")} Auto={Feld<object>(form,"AutoAbbruch")!=null} "+diagnose.Text);
 

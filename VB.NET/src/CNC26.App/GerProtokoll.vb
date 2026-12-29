@@ -176,16 +176,17 @@ Public NotInheritable Class GerProtokoll
     Public Shared Function PumpeFrage() As String
         Return HandSteuerBefehl("PUMPE?")
     End Function
-    Public Shared Function PumpeBefehl(Ein As Boolean) As String
-        Return Telegramm("PUMPE", If(Ein, "0", "1"), "", "", "", "")                               ' BM schaltet die Pumpe Low-aktiv.
+    Public Shared Function PumpeBefehl(Ein As Boolean, Impuls As Integer, Pause As Integer) As String
+        Dim Inv = Globalization.CultureInfo.InvariantCulture
+        Return Telegramm("PUMPE", If(Ein, "1", "0"), Impuls.ToString(Inv), Pause.ToString(Inv), "", "") ' Ab Firmware 11.0 taktet BM selbst.
     End Function
     Public Shared Function PumpeLesen(Text As String) As Boolean?
         If Not (Text.StartsWith("PUMPE?:", StringComparison.Ordinal) OrElse Text.StartsWith("PUMPE:", StringComparison.Ordinal)) Then Return Nothing
         Dim Felder = Text.Split(":"c)
         If Felder.Length <> 7 OrElse Felder(6) <> "" OrElse Felder(5) <> If(Felder(0) = "PUMPE?", "OK", "WERT") OrElse Felder.Skip(2).Take(3).Any(Function(Feld) Not ReserveLeer(Feld)) Then Return Nothing
         Select Case Felder(1).Trim()
-            Case "0" : Return True
-            Case "1" : Return False
+            Case "1" : Return True
+            Case "0" : Return False
         End Select
         Return Nothing
     End Function

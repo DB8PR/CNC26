@@ -5,13 +5,16 @@ Partial Public NotInheritable Class MaschinenVerb
     Private NotInheritable Class PumpenAuftrag
         Public ReadOnly Ger As GerKennung
         Public ReadOnly Antwort As New TaskCompletionSource(Of Boolean?)(TaskCreationOptions.RunContinuationsAsynchronously)
-        Public Sub New(Geraet As GerKennung)
-            Ger = Geraet
+        Public ReadOnly Nachstellen As Boolean
+        Public Sub New(Geraet As GerKennung, Optional NurWerte As Boolean = False)
+            Ger = Geraet : Nachstellen = NurWerte
         End Sub
     End Class
     Private PumpenWunsch As PumpenAuftrag
     Private PumpenStand As Integer = -1
     Public Event PumpeNeu()
+    Friend PumpeImpuls As Integer = 20                                                   ' Impulsdauer in ms, 1 bis 100.
+    Friend PumpePause As Integer = 3000                                                  ' Pause zwischen den Impulsen in ms, 1000 bis 5000.
     Public ReadOnly Property PumpeAn As Boolean?
         Get
             Dim Stand = Volatile.Read(PumpenStand)
@@ -31,10 +34,10 @@ Partial Public NotInheritable Class MaschinenVerb
             Sperre.Release()
         End Try
     End Function
-    Friend Function PumpeUmschaltenAsync() As Task(Of Boolean?)
+    Friend Function PumpeUmschaltenAsync(Optional NurWerte As Boolean = False) As Task(Of Boolean?)
         Dim Ger = Kennung
         If Ger Is Nothing Then Return Task.FromResult(Of Boolean?)(Nothing)
-        Dim Auftrag As New PumpenAuftrag(Ger)
+        Dim Auftrag As New PumpenAuftrag(Ger, NurWerte)
         If Interlocked.CompareExchange(PumpenWunsch, Auftrag, Nothing) IsNot Nothing Then Return Task.FromResult(Of Boolean?)(Nothing)
         Dim Zugriff = Task.Run(Function() PumpeZugriffAsync(Auftrag))
         Return Auftrag.Antwort.Task
@@ -55,7 +58,15 @@ Partial Public NotInheritable Class MaschinenVerb
         Try
             If Kanal IsNot Nothing AndAlso Kennung Is Auftrag.Ger Then
                 Dim Vorher = If(PumpeAn, PumpeIntern(Nothing, CancellationToken.None))
-                If Vorher.HasValue Then Ergebnis = PumpeIntern(Not Vorher.Value, CancellationToken.None)
+                If Vorher.HasValue Then
+                    If Not Auftrag.Nachstellen Then
+                        Ergebnis = PumpeIntern(Not Vorher.Value, CancellationToken.None)
+                    ElseIf Vorher.Value Then
+                        Ergebnis = PumpeIntern(True, CancellationToken.None)                      ' Neue Werte an die laufende Pumpe.
+                    Else
+                        Ergebnis = Vorher                                                          ' Eine ausgeschaltete Pumpe bleibt aus.
+                    End If
+                End If
             End If
             Auftrag.Antwort.TrySetResult(Ergebnis)
         Catch Fehler As Exception
@@ -67,7 +78,7 @@ Partial Public NotInheritable Class MaschinenVerb
         Try
             MeldungVerarbeiten(Kanal.EmpfangLesen())
             PumpeStatusSetzen(Nothing)
-            TelegrammSenden(If(Ein.HasValue, GerProtokoll.PumpeBefehl(Ein.GetValueOrDefault()), GerProtokoll.PumpeFrage()))
+            TelegrammSenden(If(Ein.HasValue, GerProtokoll.PumpeBefehl(Ein.GetValueOrDefault(), PumpeImpuls, PumpePause), GerProtokoll.PumpeFrage()))
             Dim Uhr = Stopwatch.StartNew()
             Do
                 MeldungVerarbeiten(Kanal.EmpfangLesen())
