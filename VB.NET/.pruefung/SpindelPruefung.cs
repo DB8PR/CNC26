@@ -79,6 +79,7 @@ static class SpindelPruefung {
     await v.TrennenAsync();Fordern(!v.SpindelAn.HasValue,"Zustand nach Trennen erhalten");
    }
   }).GetAwaiter().GetResult();
+  WindowsFormsSynchronizationContext.AutoInstall=false; // DoEvents stellt den UI-Kontext sonst ab, Await liefe auf einem Nebenthread weiter.
   SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
   var uiport=new TestPort(true);using(var v=new MaschinenVerb((name,baud)=>uiport)){
    Task.Run(()=>Verbinden(v)).GetAwaiter().GetResult();
