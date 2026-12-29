@@ -655,7 +655,10 @@ Partial Public NotInheritable Class MaschinenVerb
         Abbrechen()
         Await Sperre.WaitAsync().ConfigureAwait(False)
         Try
-            Await Task.Run(AddressOf TrennenIntern).ConfigureAwait(False)
+            Await Task.Run(Sub()
+                               PumpeAbschalten()
+                               TrennenIntern()
+                           End Sub).ConfigureAwait(False)
         Finally
             Sperre.Release()
         End Try
@@ -678,6 +681,7 @@ Partial Public NotInheritable Class MaschinenVerb
             Abbrechen()
             Sperre.Wait()
             Try
+                PumpeAbschalten()                                                               ' Die Karte taktet sonst nach dem Beenden weiter.
                 TrennenIntern()
             Finally
                 Sperre.Release()

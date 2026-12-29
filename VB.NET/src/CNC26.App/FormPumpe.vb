@@ -2,7 +2,6 @@ Partial Public Class Form1
     Private ReadOnly BtnPumpe As New Button With {.Text = "Pumpe", .Size = New Size(112, 25), .FlatStyle = FlatStyle.Flat, .UseVisualStyleBackColor = False, .Enabled = False}
     Private ReadOnly PumpeTaste As New ToolStripControlHost(BtnPumpe) With {.Alignment = ToolStripItemAlignment.Right, .AutoSize = False, .Size = New Size(116, 27)}
     Private PumpeBeschaeftigt As Boolean
-    Private ReadOnly MenuDosis As New ToolStripDropDownButton With {.Alignment = ToolStripItemAlignment.Right, .DisplayStyle = ToolStripItemDisplayStyle.Text}
     Private ReadOnly RegImpuls As New TrackBar With {.Minimum = 1, .Maximum = 100, .TickFrequency = 10, .Width = 300}
     Private ReadOnly RegPause As New TrackBar With {.Minimum = 10, .Maximum = 50, .TickFrequency = 5, .Width = 300}   ' Schritte von 0,1 s.
     Private ReadOnly LblImpuls As New Label With {.AutoSize = True}
@@ -14,9 +13,9 @@ Partial Public Class Form1
             RegImpuls.Value = Math.Clamp(DosisWert(Schluessel, "ImpulsMs", 20), 1, 100)
             RegPause.Value = Math.Clamp(DosisWert(Schluessel, "PauseMs", 3000) \ 100, 10, 50)
         End Using
-        Dim Inhalt As New FlowLayoutPanel With {.FlowDirection = FlowDirection.TopDown, .AutoSize = True, .WrapContents = False, .Padding = New Padding(6)}
+        Dim Inhalt As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .AutoScroll = True, .Padding = New Padding(8)}
         Inhalt.Controls.AddRange({LblImpuls, RegImpuls, LblPause, RegPause})
-        MenuDosis.DropDownItems.Add(New ToolStripControlHost(Inhalt))
+        EinstWerte.ReiterZusatz("Pumpe", Inhalt)
         DosisAnzeige()
         AddHandler RegImpuls.ValueChanged, AddressOf DosisNeu
         AddHandler RegPause.ValueChanged, AddressOf DosisNeu
@@ -29,9 +28,8 @@ Partial Public Class Form1
     End Function
     Private Sub DosisAnzeige()
         Verbindung.PumpeImpuls = RegImpuls.Value : Verbindung.PumpePause = RegPause.Value * 100
-        LblImpuls.Text = $"Impuls: {RegImpuls.Value} ms"
+        LblImpuls.Text = $"Impulsbreite: {RegImpuls.Value} ms"
         LblPause.Text = $"Pause: {RegPause.Value / 10:0.0} s"
-        MenuDosis.Text = $"Dosis {RegImpuls.Value} ms / {RegPause.Value / 10:0.0} s"
     End Sub
     Private Sub DosisNeu(Sender As Object, Ereignis As EventArgs)
         DosisAnzeige()
@@ -53,7 +51,7 @@ Partial Public Class Form1
     Private Sub PumpeEinrichten()
         AddHandler BtnPumpe.Click, AddressOf PumpeKlick
         AddHandler Verbindung.PumpeNeu, AddressOf PumpeStatusNeu
-        Const Hinweis As String = "Pumpe manuell ein- oder ausschalten. Rot bedeutet Pumpe AUS. Beim Frässtart schaltet VB die Pumpe automatisch ein."
+        Const Hinweis As String = "Pumpe manuell ein- oder ausschalten. Rot bedeutet Pumpe AUS. In der Automatik läuft sie nur beim Fräsen."
         Dim Tipp As New ToolTip(components)
         Tipp.SetToolTip(BtnPumpe, Hinweis)
         PumpeTaste.ToolTipText = Hinweis

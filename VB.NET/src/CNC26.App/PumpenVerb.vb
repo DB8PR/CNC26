@@ -12,6 +12,8 @@ Partial Public NotInheritable Class MaschinenVerb
     End Class
     Private PumpenWunsch As PumpenAuftrag
     Private PumpenStand As Integer = -1
+    Private PumpeOffen As Boolean                                                        ' EIN gesendet oder gemeldet, AUS noch nicht bestätigt.
+    Private PumpeGewollt As Boolean = True                                               ' Von Hand AUS sperrt die Pumpe in der Automatik.
     Public Event PumpeNeu()
     Friend PumpeImpuls As Integer = 20                                                   ' Impulsdauer in ms, 1 bis 100.
     Friend PumpePause As Integer = 3000                                                  ' Pause zwischen den Impulsen in ms, 1000 bis 5000.
@@ -24,6 +26,7 @@ Partial Public NotInheritable Class MaschinenVerb
     End Property
     Private Sub PumpeStatusSetzen(Wert As Boolean?)
         Dim Stand = If(Wert.HasValue, If(Wert.GetValueOrDefault(), 1, 0), -1)
+        If Wert.HasValue Then PumpeOffen = Wert.Value
         If Interlocked.Exchange(PumpenStand, Stand) <> Stand Then RaiseEvent PumpeNeu()
     End Sub
     Friend Async Function PumpePruefenAsync() As Task(Of Boolean?)
@@ -61,6 +64,7 @@ Partial Public NotInheritable Class MaschinenVerb
                 If Vorher.HasValue Then
                     If Not Auftrag.Nachstellen Then
                         Ergebnis = PumpeIntern(Not Vorher.Value, CancellationToken.None)
+                        If Ergebnis.HasValue Then PumpeGewollt = Ergebnis.Value
                     ElseIf Vorher.Value Then
                         Ergebnis = PumpeIntern(True, CancellationToken.None)                      ' Neue Werte an die laufende Pumpe.
                     Else
@@ -73,11 +77,22 @@ Partial Public NotInheritable Class MaschinenVerb
             Auftrag.Antwort.TrySetException(Fehler)
         End Try
     End Sub
+    Private Sub AutoPumpe(Fraesen As Boolean, Stoppen As CancellationToken)
+        Dim Soll = Fraesen AndAlso PumpeGewollt
+        If PumpeAn.HasValue AndAlso PumpeAn.Value = Soll Then Return
+        Dim Wert = PumpeIntern(Soll, Stoppen)
+        Stoppen.ThrowIfCancellationRequested()
+        If Not Wert.HasValue OrElse Wert.Value <> Soll Then Throw New InvalidDataException("Pumpe " & If(Soll, "EIN", "AUS") & " wurde von BM nicht bestätigt.")
+    End Sub
+    Private Sub PumpeAbschalten()
+        If Kanal IsNot Nothing AndAlso PumpeOffen Then PumpeIntern(False, CancellationToken.None)
+    End Sub
     Private Function PumpeIntern(Ein As Boolean?, Stoppen As CancellationToken) As Boolean?
         If Kanal Is Nothing OrElse Stoppen.IsCancellationRequested Then Return Nothing
         Try
             MeldungVerarbeiten(Kanal.EmpfangLesen())
             PumpeStatusSetzen(Nothing)
+            If Ein.GetValueOrDefault() Then PumpeOffen = True
             TelegrammSenden(If(Ein.HasValue, GerProtokoll.PumpeBefehl(Ein.GetValueOrDefault(), PumpeImpuls, PumpePause), GerProtokoll.PumpeFrage()))
             Dim Uhr = Stopwatch.StartNew()
             Do

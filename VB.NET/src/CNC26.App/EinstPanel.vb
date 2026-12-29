@@ -128,6 +128,12 @@ Partial Public Class EinstPanel
         If disposing Then FahrtLeiste.Dispose() : ZLeiste.Dispose()
         MyBase.Dispose(disposing)
     End Sub
+    Friend Sub ReiterZusatz(Titel As String, Inhalt As Control)                                   ' Reiter mit eigener Bedienung statt Werteliste.
+        Dim Seite As New TabPage(Titel) With {.UseVisualStyleBackColor = True}
+        Seite.Controls.Add(Inhalt)
+        Reiter.TabPages.Add(Seite)
+        ReiterLaden()
+    End Sub
     Private Sub ReiterLaden()
         Try
             Using Reg As RegistryKey = Registry.CurrentUser.OpenSubKey(REG_ANSICHT)

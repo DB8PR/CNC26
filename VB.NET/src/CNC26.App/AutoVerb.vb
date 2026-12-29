@@ -61,9 +61,10 @@ Partial Public NotInheritable Class MaschinenVerb
                 PruefPosition(Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, Oberflaeche + Ziel.Z)           ' Alle Zielpositionen vor der ersten Bewegung prüfen.
             Next
             SpindelAnfordern(False, Stoppen)
-            If Not PumpeIntern(True, Stoppen).GetValueOrDefault() Then
+            PumpeGewollt = True
+            If Not PumpeIntern(False, Stoppen).HasValue Then                                             ' Ohne Antwort der Pumpe keine Bewegung.
                 Stoppen.ThrowIfCancellationRequested()
-                RaiseEvent UebertragungsFehler("Automatik abgebrochen · Pumpe EIN wurde von BM nicht bestätigt.")
+                RaiseEvent UebertragungsFehler("Automatik abgebrochen · Pumpe wurde von BM nicht bestätigt.")
                 Return AutoEnde.PumpeFehlt
             End If
             For Each Ziel In Bahn
@@ -84,6 +85,7 @@ Partial Public NotInheritable Class MaschinenVerb
             If Gestoppt Then
                 Interlocked.Exchange(AutoRueckAktiv, 1)
                 RaiseEvent AutoBedienNeu()
+                AutoPumpe(False, Stoppen)
                 FahrtOffen = True
                 If Not AutoSchritt(Position, Position.X, Position.Y, Oberflaeche + Bahn(0).Z, 1, GangTempo(1, CNC26.Core.FahrTempo.Ersatz), Stoppen, Zeitfehler:=Zeitfehler) Then
                     If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
@@ -112,6 +114,7 @@ Partial Public NotInheritable Class MaschinenVerb
                 If FahrtOffen Then AutoStopp(Ger)
                 If SpindelGestartet AndAlso Kanal IsNot Nothing AndAlso Kennung Is Ger Then SpindelAnfordern(False, CancellationToken.None)
             End If
+            If Kanal IsNot Nothing AndAlso Kennung Is Ger Then PumpeIntern(False, CancellationToken.None) ' Nach jedem Ende Pumpe AUS.
         End Try
     End Function
     Private Function AutoStillstand(Stoppen As CancellationToken) As (X As Long, Y As Long, Z As Long)
@@ -135,6 +138,7 @@ Partial Public NotInheritable Class MaschinenVerb
             Stoppen.ThrowIfCancellationRequested()
             MeldungVerarbeiten(Kanal.EmpfangLesen())
             AutoNeustartPruefen()
+            If Bedienbar Then AutoPumpe(Gang >= 2, Stoppen)                                           ' Nur Automatik: G2/G3 fräsen, G1 ist Leerfahrt.
             AutoAntwort = Nothing
             AutoGang = Gang : AutoTempo = GangTempo(Gang, Gkw)
             TelegrammSenden(GerProtokoll.FahrBefehl("F", CInt(Dx), CInt(Dy), CInt(Dz), AutoTempo))

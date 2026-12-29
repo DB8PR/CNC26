@@ -43,6 +43,7 @@ Partial Public NotInheritable Class MaschinenVerb
         If Volatile.Read(AutoWunsch) <> 1 Then Return True
         Interlocked.Exchange(AutoPauseAktiv, 1)
         RaiseEvent AutoBedienNeu()
+        AutoPumpe(False, Stoppen)
         Dim EnUhr = Stopwatch.StartNew()
         TelegrammSenden(GerProtokoll.EnBefehl(True))                                                ' B muss EN=0 mit Erneuern von EnAusCnt verknüpfen.
         Try

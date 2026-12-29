@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -124,7 +124,9 @@ static class AutomatikPruefung {
   var fahrten=port.Gesendet.Where(text=>text.StartsWith("F:")).ToArray();
   Fordern(fahrten.SequenceEqual(new[]{"F:100:400::46000::\n","F:::-950:46000::\n","F:::-250:40000::\n","F:200:::47000::\n","F:::1200:46000::\n","F:-300:-400::46000::\n"}),"XYZ-Folge, G1/G2/G3 oder Höhenbezug falsch: "+string.Join(" | ",fahrten));
   var alle=port.Gesendet.ToList();
-  Fordern(port.Pumpe&&alle.Any(t=>t.StartsWith("PUMPE:1:"))&&alle.FindIndex(t=>t.StartsWith("PUMPE:1:"))<alle.IndexOf("F:100:400::46000::\n"),"Roter Start bestätigt Pumpe nicht vor erster Bewegung");
+  var kurz=alle.Where(t=>t.StartsWith("F:")||t.StartsWith("PUMPE:")).Select(t=>t.StartsWith("PUMPE:")?t.Substring(0,7):t).ToList();
+  Fordern(kurz.SequenceEqual(new[]{"PUMPE:0","F:100:400::46000::\n","F:::-950:46000::\n","PUMPE:1","F:::-250:40000::\n","F:200:::47000::\n","PUMPE:0","F:::1200:46000::\n","F:-300:-400::46000::\n","PUMPE:0"}),"Pumpe läuft nicht genau beim Fräsen: "+string.Join(" | ",kurz));
+  Fordern(!port.Pumpe,"Pumpe läuft nach der Automatik weiter");
   Fordern(alle.IndexOf("SPINDEL:1:::::\n")<alle.IndexOf("F:::-950:46000::\n")&&alle.Contains("SPINDEL:1:::::\n"),"Spindel wurde nicht vor dem Absenken eingeschaltet");
   Fordern(port.X==100&&port.Y==-100&&port.Z==1037&&!port.Spindel&&start.Enabled,"Rückkehr auf Überfahrhöhe oder Spindel AUS fehlt: "+$"X={port.X} Y={port.Y} Z={port.Z} Sp={port.Spindel} Start={start.Enabled} Busy={Feld<bool>(form,"VerbBeschaeftigt")} Auto={Feld<object>(form,"AutoAbbruch")!=null} "+diagnose.Text);
 
@@ -132,7 +134,9 @@ static class AutomatikPruefung {
   start.PerformClick();Warte(()=>port.Gesendet.Any(text=>text.StartsWith("F:")));
   Fordern(pumpe.Enabled&&Feld<bool>(form,"VerbBeschaeftigt"),"Pumpe ist während der Automatik gesperrt");
   pumpe.PerformClick();
-  Warte(()=>!port.Pumpe&&pumpe.Text=="Pumpe AUS");
+  Warte(()=>port.Pumpe&&pumpe.Enabled&&pumpe.Text=="Pumpe EIN");
+  pumpe.PerformClick();
+  Warte(()=>!port.Pumpe&&pumpe.Enabled&&pumpe.Text=="Pumpe AUS");
   Fordern(Feld<bool>(form,"VerbBeschaeftigt")&&port.Gesendet.Count(t=>t.StartsWith("F:"))==1,"Pumpenquittung hat die laufende Fahrt beendet");
   verb.TempoVorgeben(new FahrTempo{G1=45000,G2=48000,G3=41000});
   Warte(()=>port.Gesendet.Contains("G::::45000::\n"));
@@ -144,9 +148,9 @@ static class AutomatikPruefung {
   Warte(()=>arm.Enabled);arm.PerformClick();Warte(()=>start.Enabled);
   port.Gesendet.Clear();port.PumpeStumm=true;
   start.PerformClick();
-  try { Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&diagnose.Text.Contains("Pumpe EIN wurde von BM nicht bestätigt")); } catch(Exception e) { throw new Exception($"Pumpenfehler: Start={start.Enabled}; TX={string.Join("|",port.Gesendet)}; {string.Join("|",diagnose.Lines.TakeLast(12))}",e); }
+  try { Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&diagnose.Text.Contains("Pumpe wurde von BM nicht bestätigt")); } catch(Exception e) { throw new Exception($"Pumpenfehler: Start={start.Enabled}; TX={string.Join("|",port.Gesendet)}; {string.Join("|",diagnose.Lines.TakeLast(12))}",e); }
   Fordern(!port.Gesendet.Any(t=>t.StartsWith("F:"))&&!port.Spindel,"Fräslauf startet ohne Pumpenbestätigung");
-  port.PumpeStumm=false;arm.PerformClick();
+  port.PumpeStumm=false;Warte(()=>arm.Enabled);arm.PerformClick();
   port.Gesendet.Clear();tiefe.Value=-2.1m;Application.DoEvents();
   Fordern(port.Gesendet.IsEmpty&&port.Z==1037,"Eintauchtiefe löst im Stillstand eine Bewegung aus");
   hoehe.Value=10.1m;Warte(()=>!Feld<bool>(form,"VerbBeschaeftigt")&&start.Enabled);
@@ -310,7 +314,9 @@ static class AutomatikPruefung {
   wechselStopp.PerformClick();
   Warte(()=>werkzeug.Enabled);
   Fordern(port.Gesendet.Contains("STOP::::::\n")&&!verb.WerkzeugOben&&!verb.ZBereit,"Stopp der Werkzeugwechselfahrt wird nicht quittiert oder lässt Z-Null freigegeben");
+  pumpe.PerformClick();Warte(()=>pumpe.Enabled&&port.Pumpe);
   Task.Run(()=>verb.TrennenAsync()).GetAwaiter().GetResult();Fordern(!verb.ZBereit,"Z-Bezug überlebt das Trennen");
+  Fordern(!port.Pumpe,"Pumpe läuft nach dem Trennen weiter");
   Console.WriteLine("XYZ geprüft: Nullsetzen, 0,1-mm-Steller, G1/G2/G3, Spindelfolge, direkte Überfahrhöhe, passive Tiefe, Live-G, Projektspeicherung, Richtungsumkehr, Stopp mit Rückfahrt, Pause/Restweg, zweiter Stopp und Zeitablauf mit und ohne Bestätigung, Pumpenschaltung und Werkzeugwechsel mit einstellbaren Wegen, eingefrorener Abfahrt je Wechsel, Abbruch und neuem Z-Bezug.");
  }
 }

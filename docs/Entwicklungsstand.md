@@ -1,13 +1,12 @@
 # CNC26 – Entwicklungsstand
 
-## Stand 29.12.2026 (Pumpentakt, Firmware V11 noch nicht kompiliert)
+## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 
 - **Pumpe:** hängt direkt an X2, PA6 = 1 ist EIN (ULN2003). Bisher sendete CNC26 die Polarität verkehrt herum.
-- **V10:** _DebugVoll, _DebugSel und _SoftUart entfallen, nur noch _DebugTerm. Kompiliert.
-- **V11 (nicht kompiliert, nicht an der Maschine geprüft):** PUMPE:1:Impuls:Pause:: taktet die Pumpe selbst (Timer0, 1 ms), Impuls 1 bis 100 ms, Pause 1000 bis 5000 ms, PUMPE:0 stoppt. PUMPE? meldet, ob der Takt läuft.
-- **CNC26:** neuer Menüpunkt „Dosis“ mit zwei Schiebern, gespeichert in der Registry unter Software\Bork\CNC26\Pumpe. Build ohne Warnungen, Prüfungen --automatik, --verbindung und --spindel bestanden. Noch nicht am Bildschirm angesehen.
-- **Reihenfolge:** erst V11 flashen. Ältere Firmware schaltet bei PUMPE:1 die Pumpe dauerhaft ein.
-
+- **V11 (kompiliert, an der Maschine getestet):** PUMPE:1:Impuls:Pause:: taktet die Pumpe selbst (Timer0, 1 ms), Impuls 1 bis 100 ms, Pause 1000 bis 5000 ms, PUMPE:0 stoppt. Flash 16370 von 16384 Byte, nur 14 Byte frei.
+- **CNC26:** Einstellungen, Reiter „Pumpe“ mit den Schiebern Impulsbreite und Pause (Registry Software\Bork\CNC26\Pumpe).
+- **Pumpe in der Automatik:** läuft nur beim Fräsen (G2, G3), aus bei Leerfahrt (G1), Pause, Stopp und Ende. Von Hand AUS bleibt aus. Beim Trennen und Beenden sendet CNC26 PUMPE:0. Noch nicht an der Maschine geprüft.
+- **0,2 ms Impuls:** zurückgestellt (Dieter), Flash reicht in der V11 nicht sicher. Für die neue Steuerplatine einplanen.
 ## Stand 20.12.2026 (Firmware V7.7 getestet, V7.8 und Baudrate vorbereitet)
 
 - **V7.7 an der Maschine getestet:** Dieter bestätigt, dass sie tadellos läuft. Flash 15716 von 16384 Byte (95 %, V7.6: 15926 Byte), SRAM 277 Byte frei (V7.6: 49). Der neue Befehl GZ (Z-Fahrweg) wird von CNC26 noch nicht gesendet und ist nicht an der Maschine geprüft.
