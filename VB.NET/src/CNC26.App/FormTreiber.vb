@@ -1,7 +1,7 @@
 Imports System.Threading.Tasks
 ' Die grüne Lampe bedeutet bestätigte Treiberfreigabe; der physische EN-Ausgang ist dann Low.
 Partial Public Class Form1
-    Private ReadOnly BtnTreiber As New RundKnopf("Enable" & vbCrLf & "Motoren") With {.Text = "EN ?", .Enabled = False}
+    Private ReadOnly BtnTreiber As New SchaltTaste("Enable") With {.Text = "EN ?", .Enabled = False}
     Private Sub TreiberEinrichten()
         AddHandler BtnTreiber.Click, AddressOf TreiberKlick
         AddHandler Verbindung.EnNeu, AddressOf TreiberStatusNeu

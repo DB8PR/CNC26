@@ -683,11 +683,22 @@ Partial Public NotInheritable Class MaschinenVerb
         Pruefungen.Clear()
         PortSchliessen(Alt)
     End Sub
+    ' Beim Beenden: Auch bei unbekanntem Zustand ausschalten.
+    Private Sub SpindelAbschalten()
+        If Kanal Is Nothing OrElse (_SpindelAn.HasValue AndAlso Not _SpindelAn.Value) Then Return
+        Try
+            HandTelegrammSenden(GerProtokoll.SpindelBefehl(False))
+            Thread.Sleep(20)                                                                   ' Empfangszeile vor dem nächsten Telegramm freigeben.
+        Catch Fehler As Exception When TypeOf Fehler Is IOException OrElse TypeOf Fehler Is UnauthorizedAccessException OrElse TypeOf Fehler Is InvalidOperationException OrElse TypeOf Fehler Is TimeoutException
+            TrennenIntern()
+        End Try
+    End Sub
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing Then
             Abbrechen()
             Sperre.Wait()
             Try
+                SpindelAbschalten()
                 PumpeAbschalten()                                                               ' Die Karte taktet sonst nach dem Beenden weiter.
                 TrennenIntern()
             Finally

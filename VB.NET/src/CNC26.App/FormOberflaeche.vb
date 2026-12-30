@@ -45,15 +45,12 @@ Partial Public Class Form1
         Aufbau.Controls.Add(Diagnose, 0, 3)
         Aggregate.Controls.AddRange({BtnPumpe, BtnSpindel, BtnLicht, BtnTreiber})
         Rechts.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
-        Rechts.Controls.Add(Aggregate)
         Rechts.Controls.Add(Kasten("Geschwindigkeiten", EinstWerte.FahrtLeiste))
-        Rechts.Controls.Add(Kasten("Einrichten", Zwischenzeile("Pumpe"), DosisLeiste, Zwischenzeile("Z-Achse"), EinstWerte.ZLeiste))
+        Rechts.Controls.Add(Kasten("Umgebung", Aggregate, DosisLeiste))
+        Rechts.Controls.Add(Kasten("Einrichten", EinrichtenFeld()))
         RechtsRollen.Controls.Add(Rechts)
         For Each Taste In EinstWerte.ZLeiste.Controls.OfType(Of TextTaste)()
-            Taste.Margin = New Padding(6, 12, 4, 2)
-        Next
-        For Each Hinweis In EinstWerte.ZLeiste.Controls.OfType(Of Label)()
-            Hinweis.Margin = New Padding(8, 22, 2, 0)
+            Taste.Margin = New Padding(6, 8, 4, 2)
         Next
         BearbeitenBauen()
         Dim Spalte As New Panel With {.Dock = DockStyle.Fill, .Margin = New Padding(0)}
@@ -63,6 +60,24 @@ Partial Public Class Form1
         Aufbau.Controls.Add(SteuerFeld, 1, 3)
         AddHandler ClientSizeChanged, Sub() Skalieren()
     End Sub
+    ' XY links im ersten, Z rechts in zwei Dritteln der Breite.
+    Private Function EinrichtenFeld() As Control
+        Dim Feld As New TableLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .ColumnCount = 2, .Margin = New Padding(0)}
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 33))
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 67))
+        BtnXYNull.Margin = New Padding(6, 8, 4, 2)
+        XYFeld.Controls.AddRange({Zwischenzeile("XY-Achsen"), BtnXYNull})
+        TippGesperrt(XYFeld, WerkzeugTipps)
+        Dim ZFeld As New FlowLayoutPanel With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(0)}
+        Dim ZKopf As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = New Padding(0)}
+        TxtZNull.Margin = New Padding(6, 8, 2, 2)
+        ZKopf.Controls.AddRange({Zwischenzeile("Z-Achse"), TxtZNull})
+        ZFeld.Controls.AddRange({ZKopf, EinstWerte.ZLeiste})
+        Feld.Controls.Add(XYFeld, 0, 0)
+        Feld.Controls.Add(ZFeld, 1, 0)
+        Return Feld
+    End Function
+    Private ReadOnly XYFeld As New FlowLayoutPanel With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(0)}
     Private ReadOnly Koepfe As New List(Of Label)
     Private Function KopfZeile(Titel As String) As Label
         Dim Kopf As New Label With {.Text = Titel, .Dock = DockStyle.Fill, .Margin = New Padding(3, 3, 3, 0), .TextAlign = ContentAlignment.MiddleLeft, .BackColor = FarbeKopf, .ForeColor = Color.White, .UseMnemonic = False}
@@ -109,9 +124,9 @@ Partial Public Class Form1
             Next
         End If
         Dim Einheit = Mass * Dpi
-        Dim Knopf = Math.Min(CInt(96 * Einheit), (Breite - CInt(40 * Dpi)) \ 4)
-        For Each Teil In Aggregate.Controls.OfType(Of RundKnopf)()
-            Teil.Size = New Size(Knopf, Knopf)
+        Dim Knopf = Math.Min(CInt(92 * Einheit), (Breite - CInt(44 * Dpi)) \ 4)
+        For Each Teil In Aggregate.Controls.OfType(Of SchaltTaste)()
+            Teil.Size = New Size(Knopf, CInt(Knopf * 0.76))
         Next
         BearbeitenRollen.Font = Rechts.Font
         For Each Zeile In Zwischen
@@ -126,7 +141,7 @@ Partial Public Class Form1
         BtnZurueck.Height = CInt(48 * Einheit)
         EinstWerte.LeistenMass(CSng(Einheit))
         DosisMass(CSng(Einheit))
-        EinstWerte.ZLeiste.MaximumSize = New Size(Breite - CInt(36 * Dpi), 0)                          ' Feste Breite, sonst wird die Höhe zu groß berechnet.
+        EinstWerte.ZLeiste.MaximumSize = New Size((Breite - CInt(36 * Dpi)) * 2 \ 3, 0)                          ' Feste Breite, sonst wird die Höhe zu groß berechnet.
         EinstWerte.ZLeiste.MinimumSize = EinstWerte.ZLeiste.MaximumSize
         ResumeLayout(True)
     End Sub

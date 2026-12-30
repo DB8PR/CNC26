@@ -97,12 +97,13 @@ Partial Public Class EinstPanel
     Friend Shared Function ReglerFeld() As TableLayoutPanel
         Dim Feld As New TableLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .ColumnCount = 3, .Margin = New Padding(0)}
         Feld.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
-        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))                                 ' Feste Schieberbreite, kein Strecken im großen Fenster.
         Feld.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
         Return Feld
     End Function
     Friend Shared Sub ReglerZeile(Feld As TableLayoutPanel, Name As String, Schieber As Regler, Wert As Control)
-        Schieber.Anchor = AnchorStyles.Left Or AnchorStyles.Right
+        Schieber.Anchor = AnchorStyles.Left
+        Schieber.Width = 170
         Feld.Controls.Add(New Label With {.Text = Name, .AutoSize = True, .Anchor = AnchorStyles.Left})
         Feld.Controls.Add(Schieber)
         Feld.Controls.Add(Wert)
@@ -140,7 +141,7 @@ Partial Public Class EinstPanel
     End Sub
     Friend Sub LeistenMass(Mass As Single)
         For Each Schieber In GRegler
-            Schieber.Height = CInt(26 * Mass)
+            Schieber.Size = New Size(CInt(170 * Mass), CInt(26 * Mass))
         Next
         For Each Zahl In GZahlen
             Zahl.Width = CInt(70 * Mass)

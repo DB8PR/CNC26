@@ -1,5 +1,5 @@
 Partial Public Class Form1
-    Private ReadOnly BtnLicht As New RundKnopf("Licht") With {.Text = "Licht", .Enabled = False}
+    Private ReadOnly BtnLicht As New SchaltTaste("Licht") With {.Text = "Licht", .Enabled = False}
     Private LichtBeschaeftigt As Boolean
     Private Sub LichtEinrichten()
         AddHandler BtnLicht.Click, AddressOf LichtKlick

@@ -1,5 +1,5 @@
 Partial Public Class Form1
-    Private ReadOnly BtnPumpe As New RundKnopf("Pumpe") With {.Text = "Pumpe", .Enabled = False}
+    Private ReadOnly BtnPumpe As New SchaltTaste("Pumpe") With {.Text = "Pumpe", .Enabled = False}
     Private PumpeBeschaeftigt As Boolean
     Private ReadOnly RegImpuls As New Regler(1, 100)
     Private ReadOnly RegPause As New Regler(10, 50)                                                ' Schritte von 0,1 s.
@@ -31,7 +31,7 @@ Partial Public Class Form1
         LblPause.Text = $"{RegPause.Value / 10:0.0} s"
     End Sub
     Private Sub DosisMass(Mass As Single)
-        RegImpuls.Height = CInt(26 * Mass) : RegPause.Height = RegImpuls.Height
+        RegImpuls.Size = New Size(CInt(170 * Mass), CInt(26 * Mass)) : RegPause.Size = RegImpuls.Size
     End Sub
     Private Sub DosisNeu(Sender As Object, Ereignis As EventArgs)
         DosisAnzeige()

@@ -212,8 +212,8 @@ Friend Module PfeilRelief
                                  End Sub
     End Sub
 End Module
-' Runder Aggregatknopf: Name, Lampe und Zustand; alle Maße folgen der Knopfgröße.
-Friend NotInheritable Class RundKnopf
+' Schalttaste für Licht, Pumpe, Spindel und Treiber: Schaltzeichen, Name und grüne Lampe; eingeschaltet bleibt sie gedrückt.
+Friend NotInheritable Class SchaltTaste
     Inherits Button
     Private Zustand As Boolean?
     Private Drueber As Boolean, Unten As Boolean
@@ -257,36 +257,70 @@ Friend NotInheritable Class RundKnopf
         Dim G = E.Graphics
         G.Clear(If(Parent Is Nothing, SystemColors.Control, Parent.BackColor))
         G.SmoothingMode = SmoothingMode.AntiAlias
-        Dim D = Math.Min(Width, Height) - 9, Sinkt = Enabled AndAlso Unten
-        If D < 8 Then Return
-        Dim Kreis As New Rectangle((Width - D) \ 2, (Height - D) \ 2 - 2 + If(Sinkt, 4, 0), D, D)
-        Using Pfad As New GraphicsPath()
-            Pfad.AddEllipse(Kreis)
-            Relief.Woelben(G, Pfad, If(Not Enabled, Color.FromArgb(214, 214, 214), If(Drueber, Color.FromArgb(205, 232, 250), Color.FromArgb(214, 218, 224))), Sinkt, 4)
+        Dim Leuchtet = Zustand.GetValueOrDefault(), Sinkt = Enabled AndAlso (Unten OrElse Leuchtet)
+        Dim R As New Rectangle(2, 1, Width - 5, Height - 7)
+        If R.Width < 20 OrElse R.Height < 20 Then Return
+        If Sinkt Then R.Offset(0, 3)
+        Using Pfad = Relief.Eckig(R, Math.Min(R.Width, R.Height) \ 6)
+            Relief.Woelben(G, Pfad, If(Not Enabled, Color.FromArgb(214, 214, 214), If(Drueber, Color.FromArgb(205, 232, 250), Color.FromArgb(214, 218, 224))), Sinkt, 3)
         End Using
-        Dim Schrift = If(Enabled, Color.Black, Color.Gray)
-        Dim Oben As New Rectangle(Kreis.X, Kreis.Y + CInt(D * 0.16), D, CInt(D * 0.38))
-        Dim Groesse = Font.Size, Passend = Font
-        Do While Groesse > 5 AndAlso TextRenderer.MeasureText(G, Titel, Passend).Width > D * 0.82        ' Lange Namen bleiben innerhalb des Kreises.
-            If Passend IsNot Font Then Passend.Dispose()
-            Groesse -= 0.5F : Passend = New Font(Font.FontFamily, Groesse)
-        Loop
-        TextRenderer.DrawText(G, Titel, Passend, Oben, Schrift, TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
-        If Passend IsNot Font Then Passend.Dispose()
-        Dim L = CInt(D * 0.17)
-        Dim Lampe As New Rectangle(Kreis.X + (D - L) \ 2, Kreis.Y + CInt(D * 0.55), L, L)
-        Dim Leuchtet = Zustand.GetValueOrDefault()
+        Dim Farbe = If(Enabled, Color.FromArgb(30, 40, 60), Color.FromArgb(135, 135, 135))
+        Dim S = Math.Min(R.Width, R.Height) * 0.46F
+        Zeichnen(G, Farbe, R.X + R.Width / 2.0F, R.Y + R.Height * 0.38F, S, Leuchtet AndAlso Enabled)
+        Dim Wort = If(Enabled AndAlso Not Zustand.HasValue, Titel & " ?", Titel)
+        TextRenderer.DrawText(G, Wort, Font, New Rectangle(R.X, R.Y + CInt(R.Height * 0.66), R.Width, CInt(R.Height * 0.32)), If(Enabled, Color.Black, Color.Gray), TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.NoPrefix)
+        Dim L = Math.Max(7, CInt(S * 0.3F))
+        Dim Lampe As New Rectangle(R.Right - L - 6, R.Y + 6, L, L)
         If Leuchtet Then
             Using Schein As New SolidBrush(Color.FromArgb(90, 60, 230, 60))
-                G.FillEllipse(Schein, Rectangle.Inflate(Lampe, L \ 4, L \ 4))
+                G.FillEllipse(Schein, Rectangle.Inflate(Lampe, L \ 3, L \ 3))
             End Using
         End If
-        Using Farbe As New LinearGradientBrush(Rectangle.Inflate(Lampe, 1, 1), If(Leuchtet, Color.FromArgb(190, 255, 170), Color.FromArgb(150, 150, 150)), If(Leuchtet, Color.FromArgb(0, 165, 30), Color.FromArgb(205, 205, 205)), LinearGradientMode.ForwardDiagonal), Ring As New Pen(Color.FromArgb(90, 90, 90))
-            G.FillEllipse(Farbe, Lampe)
+        Using Fuellung As New LinearGradientBrush(Rectangle.Inflate(Lampe, 1, 1), If(Leuchtet, Color.FromArgb(190, 255, 170), Color.FromArgb(150, 150, 150)), If(Leuchtet, Color.FromArgb(0, 165, 30), Color.FromArgb(205, 205, 205)), LinearGradientMode.ForwardDiagonal), Ring As New Pen(Color.FromArgb(90, 90, 90))
+            G.FillEllipse(Fuellung, Lampe)
             G.DrawEllipse(Ring, Lampe)
         End Using
-        Dim Wort = If(Zustand.HasValue, If(Zustand.Value, "EIN", "AUS"), If(Enabled, "?", "–"))
-        TextRenderer.DrawText(G, Wort, Font, New Rectangle(Kreis.X, Lampe.Bottom, D, Kreis.Bottom - Lampe.Bottom - 2), Schrift, TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
+    End Sub
+    ' Schaltzeichen um die Mitte X/Y in der Größe S.
+    Private Sub Zeichnen(G As Graphics, Farbe As Color, X As Single, Y As Single, S As Single, Leuchtet As Boolean)
+        Dim H = S / 2
+        Using Stift As New Pen(Farbe, Math.Max(1.5F, S / 14)), Voll As New SolidBrush(Farbe)
+            Select Case Titel
+                Case "Licht"                                                                      ' Glühlampe mit Sockel.
+                    Dim Glas As New RectangleF(X - H * 0.62F, Y - H, H * 1.24F, H * 1.24F)
+                    If Leuchtet Then
+                        Using Gelb As New SolidBrush(Color.FromArgb(255, 220, 40))
+                            G.FillEllipse(Gelb, Glas)
+                        End Using
+                    End If
+                    G.DrawEllipse(Stift, Glas)
+                    G.DrawLines(Stift, {New PointF(X - H * 0.25F, Y - H * 0.15F), New PointF(X - H * 0.1F, Y - H * 0.55F), New PointF(X, Y - H * 0.3F), New PointF(X + H * 0.1F, Y - H * 0.55F), New PointF(X + H * 0.25F, Y - H * 0.15F)})
+                    For I = 0 To 2
+                        Dim Zeile = Y + H * (0.42F + I * 0.24F)
+                        G.DrawLine(Stift, X - H * 0.3F, Zeile, X + H * 0.3F, Zeile)
+                    Next
+                Case "Pumpe"                                                                      ' Kreis mit Förderrichtung und Leitungen.
+                    Dim K = H * 0.8F
+                    G.DrawEllipse(Stift, X - K, Y - K, 2 * K, 2 * K)
+                    G.FillPolygon(Voll, {New PointF(X - K * 0.5F, Y - K * 0.85F), New PointF(X + K, Y), New PointF(X - K * 0.5F, Y + K * 0.85F)})
+                    G.DrawLine(Stift, X - H * 1.35F, Y, X - K, Y)
+                    G.DrawLine(Stift, X + K, Y, X + H * 1.35F, Y)
+                Case "Spindel"                                                                    ' Motor mit Welle und Fräserspitze.
+                    Dim K = H * 0.66F, Mitte = Y - H * 0.3F
+                    G.DrawEllipse(Stift, X - K, Mitte - K, 2 * K, 2 * K)
+                    Using Gross As New Font(Font.FontFamily, Math.Max(7.0F, K * 1.1F), FontStyle.Bold, GraphicsUnit.Pixel), Zentriert As New StringFormat With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
+                        G.DrawString("M", Gross, Voll, X, Mitte, Zentriert)
+                    End Using
+                    G.DrawLine(Stift, X, Mitte + K, X, Y + H * 0.7F)
+                    G.FillPolygon(Voll, {New PointF(X - H * 0.24F, Y + H * 0.65F), New PointF(X + H * 0.24F, Y + H * 0.65F), New PointF(X, Y + H * 1.12F)})
+                Case Else                                                                         ' Treiber: Verstärkerdreieck mit Freigabe von oben.
+                    G.DrawPolygon(Stift, {New PointF(X - H * 0.7F, Y - H * 0.75F), New PointF(X + H * 0.75F, Y + H * 0.1F), New PointF(X - H * 0.7F, Y + H * 0.95F)})
+                    G.DrawLine(Stift, X - H * 1.35F, Y + H * 0.1F, X - H * 0.7F, Y + H * 0.1F)
+                    G.DrawLine(Stift, X + H * 0.75F, Y + H * 0.1F, X + H * 1.35F, Y + H * 0.1F)
+                    G.DrawLine(Stift, X, Y - H * 1.05F, X, Y - H * 0.34F)
+                    G.FillEllipse(Voll, X - H * 0.11F, Y - H * 1.16F, H * 0.22F, H * 0.22F)
+            End Select
+        End Using
     End Sub
 End Class
 ' Schieber, dessen Griff und Schiene mit der Höhe mitwachsen.

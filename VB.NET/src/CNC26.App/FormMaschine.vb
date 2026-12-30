@@ -5,7 +5,7 @@ Partial Public Class Form1
     Private ReadOnly BtnSignal As New ToolStripButton("Signalton") With {.Enabled = False}
     Private ReadOnly StdVerb As New ToolStripStatusLabel("Maschine: getrennt")
     Private ReadOnly VerbTimer As New System.Windows.Forms.Timer With {.Interval = 1500}
-    Private ReadOnly BtnSpindel As New RundKnopf("Spindel") With {.Text = "Spindel ?", .Enabled = False}
+    Private ReadOnly BtnSpindel As New SchaltTaste("Spindel") With {.Text = "Spindel ?", .Enabled = False}
     Private ReadOnly KnopfTipps As New ToolTip()
     Private ReadOnly EmpfangTimer As New System.Windows.Forms.Timer With {.Interval = 100}
     Private EmpfangLaeuft As Boolean

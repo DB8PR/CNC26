@@ -1,4 +1,11 @@
 # CNC26 – Entwicklungsstand
+
+## 30.12.2026 Umgebung, Einrichten geteilt, ein Start
+
+- Neuer Balken Umgebung mit Schalttasten (Schaltzeichen) und Pumpenreglern; Einrichten in XY und Z geteilt; Schieber mit fester Breite.
+- Zweiter Programmstart wird abgebrochen. Beim Beenden gehen Spindel und Pumpe aus.
+- Laptop-Paket: eine einzige Exe (self-contained). Bei Updates nur diese ersetzen.
+- Offen: an der Maschine prüfen; X-Endschalter (schwankende X-Messung, Anschlaggeräusch); Automatikprüfung scheitert gelegentlich.
 
 ## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 

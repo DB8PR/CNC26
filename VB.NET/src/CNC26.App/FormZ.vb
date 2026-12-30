@@ -29,9 +29,7 @@ Partial Public Class Form1
                                    End If
                                End Sub
         EinstWerte.ZLeiste.WrapContents = True
-        EinstWerte.ZLeiste.Controls.AddRange({BtnZNull, TxtZNull})
-        EinstWerte.ZLeiste.SetFlowBreak(TxtZNull, True)
-        EinstWerte.ZLeiste.Controls.AddRange({BtnXYNull, BtnWerkzeug})
+        EinstWerte.ZLeiste.Controls.AddRange({BtnZNull, BtnWerkzeug})                              ' Der Z-Null-Hinweis steht neben der Überschrift.
         EinstWerte.BereichKnopfleiste.Controls.AddRange({BtnBereich, BtnBereichStopp})
         TippGesperrt(EinstWerte.ZLeiste, Tipps)
         TippGesperrt(EinstWerte.BereichKnopfleiste, Tipps)
