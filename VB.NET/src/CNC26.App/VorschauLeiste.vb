@@ -3,6 +3,8 @@ Imports CNC26.Core
 Public Class VorschauLeiste
     Inherits ToolStrip
     Public Event FolgeWunsch(Aktion As String)
+    Public Event AnsichtBearbeiten(Aktiv As Boolean)
+    Public ReadOnly Property Werkzeuge As New ToolStrip With {.Dock = DockStyle.Fill, .GripStyle = ToolStripGripStyle.Hidden, .LayoutStyle = ToolStripLayoutStyle.Table, .CanOverflow = False, .ShowItemToolTips = True}
     Private ReadOnly FolgeButtons As New List(Of ToolStripButton)
     Public Sub FolgeMarkieren(Aktiv As Boolean)
         For Each B In FolgeButtons
@@ -29,6 +31,7 @@ Public Class VorschauLeiste
     Public Sub EditSetzen(Aktiv As Boolean)
         RaiseEvent BahnNeu()
         EditAn = Aktiv
+        RaiseEvent AnsichtBearbeiten(Aktiv)
         Anhalten()
         For Each Knopf In EditButtons
             Knopf.Visible = Aktiv
@@ -43,7 +46,7 @@ Public Class VorschauLeiste
         Next
     End Sub
     Private ReadOnly BtnKontur As New ToolStripButton("Fräserkonturen") With {.CheckOnClick = True, .Checked = True, .ToolTipText = "Fräserkonturen ein-/ausblenden; Werkzeugkreis und Originalzeichnung bleiben sichtbar"}
-    Private ReadOnly BtnFahrweg As New ToolStripButton("Leerfahrten") With {.CheckOnClick = True, .Checked = True, .ToolTipText = "Wege mit angehobenem Fräser zwischen den Konturen ein- oder ausblenden."}
+    Private ReadOnly BtnFahrweg As New ToolStripButton("Wege ohne Fräsen") With {.CheckOnClick = True, .Checked = True, .ToolTipText = "Zeigt oder verbirgt die Wege, auf denen der Fräser angehoben von einer Kontur zur nächsten fährt."}
     Public Event FahrwegeSichtbar(Sichtbar As Boolean)
     Private ReadOnly Takt As New Timer With {.Interval = 25}
     Private ReadOnly Uhr As New Stopwatch()
@@ -113,7 +116,7 @@ Public Class VorschauLeiste
         SymbolSetzen(BtnRaster, "Raster", Color.DimGray)
         SymbolSetzen(BtnEinpassen, "Gesamtansicht", Color.Navy)
         AddHandler BtnRaster.CheckedChanged, Sub() RaiseEvent RasterWunsch(BtnRaster.Checked)
-        For Each Titel As String In {"Linie", "Kreis", "Rechteck", "Kopieren", "Einfügen", "Haltesteg", "Gruppieren", "Gruppe auflösen", "Löschen", "Rückgängig"}
+        For Each Titel As String In {"Linie", "Kreis", "Rechteck", "Haltesteg", "Kopieren", "Einfügen", "Gruppieren", "Gruppe auflösen", "Löschen", "Rückgängig"}
             Dim Knopf As New ToolStripButton(Titel) With {.Visible = False, .ToolTipText = If(Titel = "Kopieren", "Markierte Konturen kopieren und danach mit LM an die neue Position ziehen (Strg+C).", If(Titel = "Haltesteg", "Haltesteg mit LM auf eine Kontur setzen; Breite aus Einstellungen → Werkzeug. Rechtsklick entfernt einen Steg.", Titel & " zeichnen. Erneut drücken: Auswahlmodus. Escape beendet den Entwurf."))}
             AddHandler Knopf.Click, Sub() RaiseEvent WerkzeugWunsch(Knopf.Text)
             If Titel = "Gruppieren" Then Knopf.ToolTipText = "Markierte Konturen zu einer dauerhaft gespeicherten Werkstückgruppe zusammenfassen"
@@ -123,18 +126,26 @@ Public Class VorschauLeiste
             If Titel = "Löschen" Then Knopf.ToolTipText = "Markierte Konturen vollständig löschen (Entf); mit Strg+Z wiederherstellen"
             If Titel = "Rückgängig" Then Knopf.ToolTipText = "Letzte Werkstückänderung einschließlich Haltestegen, Gruppen und Fräsfolge rückgängig machen (Strg+Z)"
             EditButtons.Add(Knopf)
-            Items.Insert(Items.IndexOf(Anzeige), Knopf)
+            SymbolSetzen(Knopf, Titel, Color.Navy)
+            Werkzeuge.Items.Add(Knopf)
         Next
         For Each Titel In {"Fräsfolge", "Automatisch: innen zuerst", "Fertig"}
             Dim Knopf As New ToolStripButton(Titel) With {.Visible = Titel = "Fräsfolge", .ToolTipText = If(Titel = "Fräsfolge", "Fräsreihenfolge tauschen: Nummer mit LM halten, auf eine andere Nummer ziehen und loslassen", Titel & " – Fräsreihenfolge")}
             AddHandler Knopf.Click, Sub() RaiseEvent FolgeWunsch(Knopf.Text)
             If Titel = "Automatisch: innen zuerst" Then Knopf.ToolTipText = "Werkstückgruppen nacheinander bearbeiten; innerhalb jeder Gruppe innen zuerst, äußeren Rahmen zuletzt. Ersetzt die manuelle Fräsfolge."
             If Titel <> "Fräsfolge" Then FolgeButtons.Add(Knopf)
-            Items.Insert(Items.IndexOf(Anzeige), Knopf)
+            Werkzeuge.Items.Add(Knopf)
             If Titel = "Fräsfolge" Then SymbolSetzen(Knopf, "Fräsfolge", Color.Navy)
         Next
         For Each Knopf In Items.OfType(Of ToolStripButton)()
             Knopf.Margin = New Padding(2, 1, 2, 1) : Knopf.Padding = New Padding(5, 0, 5, 2)          ' Platz für Wölbung und Schatten.
+        Next
+        Werkzeuge.Renderer = New ReliefRenderer()
+        DirectCast(Werkzeuge.LayoutSettings, TableLayoutSettings).ColumnCount = 2
+        For Each Knopf In Werkzeuge.Items.OfType(Of ToolStripButton)()
+            Knopf.AutoSize = False : Knopf.ImageAlign = ContentAlignment.MiddleLeft
+            Knopf.TextImageRelation = TextImageRelation.ImageBeforeText
+            Knopf.Margin = New Padding(3) : Knopf.Padding = New Padding(8, 0, 4, 2)
         Next
         AddHandler BtnKontur.CheckedChanged, Sub() RaiseEvent KonturenSichtbar(BtnKontur.Checked)
         AddHandler BtnFahrweg.CheckedChanged, Sub() RaiseEvent FahrwegeSichtbar(BtnFahrweg.Checked)

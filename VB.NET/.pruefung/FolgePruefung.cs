@@ -62,7 +62,7 @@ static class FolgePruefung {
    Ruf(form,"FolgeAktion","Fräsfolge");bild.FolgeAuto();
    if(!ProjektDatei.Laden(pfad).Folge.SequenceEqual(KonturPlan.Reihenfolge(k)))throw new Exception("Automatik nicht sofort gespeichert");
    Ruf(bild,"ProcessCmdKey",new Message(),Keys.Escape);
-   Ruf(form,"FolgeAktion","Fräsfolge");var leiste=(VorschauLeiste)Get(form,"Vorschau");leiste.Items[0].PerformClick();
+   Ruf(form,"FolgeAktion","Fräsfolge");var leiste=(VorschauLeiste)Get(form,"Vorschau");((ToolStripButton)typeof(VorschauLeiste).GetProperty("StartTaste",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(leiste)).PerformClick();
    if(bild.FolgeAktiv)throw new Exception("Start beendet Fräsfolge nicht");
   }
   Console.WriteLine("Fräsfolge geprüft: Nummern ziehen/tauschen, wiederholter Tausch, ungültiges Ablegen, Innen-vor-Außen-Prüfung, Korrektur, Fahrtwege, Speichern, Übernehmen und Escape.");

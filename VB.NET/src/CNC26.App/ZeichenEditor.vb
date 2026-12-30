@@ -324,7 +324,7 @@ Partial Public Class ZeichenFeld
         If Taste = (Keys.Control Or Keys.V) Then
             StrgVEingabe() : Return True
         End If
-        If EditAn AndAlso Taste = Keys.Delete Then
+        If EditAn AndAlso (Taste = Keys.Delete OrElse Taste = (Keys.Control Or Keys.Delete)) Then
             AuswahlLoeschen() : Return True
         End If
         If Taste = (Keys.Control Or Keys.Z) Then

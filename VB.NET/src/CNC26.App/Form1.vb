@@ -3,7 +3,7 @@ Partial Public Class Form1
     Private ReadOnly Vorschau As New VorschauLeiste()
     Private ReadOnly Seiten As New List(Of Panel)
     Private ReadOnly MenuSeiten As New List(Of ToolStripMenuItem)
-    Private ReadOnly MenuEdit As New ToolStripMenuItem("&Bearbeiten") With {.CheckOnClick = True, .ToolTipText = "Bearbeitungsmodus ein- oder ausschalten. Hier startet die blaue Taste die Bildschirmvorschau."}
+    Private ReadOnly MenuEdit As New ToolStripMenuItem("&Bearbeiten") With {.CheckOnClick = True, .ToolTipText = "Bearbeitungsmodus ein- oder ausschalten. Hier zeigt die Starttaste nur die Bildschirmvorschau."}
     Private ReadOnly Diagnose As New TextBox With {.Multiline = True, .ReadOnly = True, .Dock = DockStyle.Fill, .ScrollBars = ScrollBars.Vertical, .MaxLength = Integer.MaxValue}
     Private ReadOnly UiThread As Integer = Environment.CurrentManagedThreadId
     Private Konturen As New List(Of CNC26.Core.KonturDaten)
@@ -44,24 +44,28 @@ Partial Public Class Form1
         MenuHilfe.DropDownItems.Add(New ToolStripMenuItem("Fragen und Antworten …", Nothing, Sub() HilfeOeffnen()) With {.ShortcutKeys = Keys.F1})
         MenuHilfe.DropDownItems.Add("Über CNC26", Nothing, Sub() MessageBox.Show(Me, "CNC26" & vbCrLf & "Phase 1 – Hauptbedienoberfläche" & vbCrLf & "Pflichtenheft V1.0 vom 25.10.2026", "Über CNC26", MessageBoxButtons.OK, MessageBoxIcon.Information))
         StdMenu.Items.AddRange({MenuDatei, MenuMasch})
-        For Each Titel In {"Zeichnung", "Quelldaten", "Einstellungen"}
+        For Each Titel In {"Fräsen", "Quelldaten", "Einstellungen"}
             Dim Nummer = MenuSeiten.Count
             Dim Eintrag As New ToolStripMenuItem(Titel)
-            If Titel = "Zeichnung" Then Eintrag.ToolTipText = "Beendet die Bearbeitung und wechselt zur Maschinenansicht mit dem roten Startknopf."
+            If Titel = "Fräsen" Then Eintrag.ToolTipText = "Beendet die Bearbeitung und wechselt zur Maschinenansicht mit dem roten Startknopf."
             AddHandler Eintrag.Click, Sub()
                                           If Bild.FolgeAktiv OrElse (Nummer = 0 AndAlso MenuEdit.Checked) Then EntwurfFertig()
                                           SeiteZeigen(Nummer)
                                       End Sub
             MenuSeiten.Add(Eintrag)
             StdMenu.Items.Add(Eintrag)
-            If Titel = "Zeichnung" Then StdMenu.Items.Add(MenuEdit)
+            If Titel = "Fräsen" Then StdMenu.Items.Add(MenuEdit)
         Next
+        AddHandler MenuEdit.CheckedChanged, Sub()
+                                               MenuEdit.BackColor = If(MenuEdit.Checked, Color.FromArgb(255, 190, 90), StdMenu.BackColor)
+                                               MenuSeiten(0).Checked = Seiten.Count > 0 AndAlso Seiten(0).Visible AndAlso Not MenuEdit.Checked
+                                           End Sub
         AddHandler MenuEdit.Click, Sub()
                                       FolgeAktion("Abbrechen")
                                       SeiteZeigen(0)
                                       Vorschau.EditSetzen(MenuEdit.Checked)
                                       Bild.EditSetzen(MenuEdit.Checked)
-                                      DiagnoseEintrag(If(MenuEdit.Checked, "Bearbeiten: Werkzeug unten wählen oder Kontur zum Verschieben anklicken.", "Bearbeiten beendet."))
+                                      DiagnoseEintrag(If(MenuEdit.Checked, "Bearbeiten: Werkzeug rechts wählen oder Kontur zum Verschieben anklicken.", "Bearbeiten beendet."))
                                   End Sub
         Dim MenuEnde As New ToolStripMenuItem("CNC26 &beenden", Nothing, Sub() Close())
         StdMenu.Items.AddRange({MenuHilfe, BtnSignal, MenuEnde})
@@ -160,6 +164,7 @@ Partial Public Class Form1
         AddHandler Shown, AddressOf VerbStart
         AddHandler Load, AddressOf FensterLaden
         AddHandler FormClosed, AddressOf FensterMerken
+        AddHandler ResizeEnd, Sub() FensterMerken(Me, Nothing)                                   ' Auch nach Abbruch in Visual Studio erhalten.
         AddHandler FormClosing, AddressOf ProjektSchliessen
         If Not Verbindung.IstVerbunden Then EinstWerte.LetztenMessbereichLaden()
         EinstWerte.Aktualisieren()
@@ -187,7 +192,7 @@ Partial Public Class Form1
         End If
         For I = 0 To Seiten.Count - 1
             Seiten(I).Visible = I = Nummer
-            MenuSeiten(I).Checked = I = Nummer
+            MenuSeiten(I).Checked = I = Nummer AndAlso Not (I = 0 AndAlso MenuEdit.Checked)
         Next
         Seiten(Nummer).BringToFront()
         AutoModusSetzen(Nummer = 0 AndAlso Not MenuEdit.Checked)

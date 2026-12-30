@@ -1,8 +1,48 @@
 [
   {
-    "Titel": "Wie funktionieren Stopp und Pause beim Maschinenlauf?",
-    "Stichworte": "maschine automatik stopp stop pause fortsetzen weiter anhalten rueckfahrt z ueberfahrt startpunkt spindel restweg",
-    "Antwort": "Stopp hält die laufende Fahrt an. Nach bestätigter Halteposition fährt Z auf Überfahrhöhe, die Spindel wird ausgeschaltet und XY kehrt zum roten Startpunkt zurück. Ein weiterer Stopp hält auch diese Rückfahrt an.\n\nPause hält nur die Bewegung an. Die Spindel bleibt in ihrem bisherigen Zustand; Position und Restweg werden gemerkt. Drücke dieselbe Pause-Taste erneut, um den unterbrochenen Abschnitt und die weitere Bahn fortzusetzen. Die Z-Höhe bleibt während der Pause unverändert.\n\nFür das Halten der Motortreiber auch bei längerer Pause muss die angepasste Firmware geladen sein. Die blaue Bildschirmvorschau bewegt weiterhin keine Maschine."
+    "Titel": "Werkzeugwechsel: Wie tausche ich den Fräser?",
+    "Stichworte": "werkzeugwechsel fraeser tauschen wechseln bohrer anheben absenken rot taste",
+    "Antwort": "1. Taste Werkzeugwechsel drücken. Die Spindel ist aus, Z fährt nach oben, die Taste wird rot.\n2. Fräser tauschen. Darunter muss Platz zum Absenken sein.\n3. Taste erneut drücken. Z fährt wieder abwärts.\n4. Fräser auf die Oberfläche stellen und Z-Null neu setzen.\n\nDie Hubhöhe steht unter Einstellungen → Arbeitsbereich."
+  },
+  {
+    "Titel": "Z-Null setzen: Wann und wie?",
+    "Stichworte": "z null znull nullpunkt hoehe oberflaeche antasten beruehren frage ueberfahrt blech dicke",
+    "Antwort": "Z-Null ist die Werkstückoberfläche. Setze es neu nach jedem Werkzeugwechsel und bei anderer Materialdicke.\n\nFräser gerade so auf die Oberfläche stellen, Z-Null setzen drücken und mit Ja bestätigen. Z fährt danach auf die Überfahrhöhe.\n\nDrückst du Start ohne Z-Null, fragt CNC26 Z-Null neu einrichten?\nNein: Der Fräser steht noch unverändert auf Überfahrhöhe. Der Fräslauf startet sofort.\nJa: Es folgt die Frage nach der Oberfläche.\nAbbrechen: Nichts passiert."
+  },
+  {
+    "Titel": "Wozu dient XY-Nullpunkt?",
+    "Stichworte": "xy nullpunkt nullfahrt referenz schalter endschalter maschinennullpunkt",
+    "Antwort": "XY-Nullpunkt fährt X und Y an die Referenzschalter und setzt dort den Maschinen-Nullpunkt. Nach einem Neustart der Steuerkarte kann CNC26 das verlangen, bevor gefräst wird.\n\nVorher prüfen, dass der Weg frei ist. Abbrechen mit Abbruch."
+  },
+  {
+    "Titel": "Wie fahre ich die Achsen von Hand?",
+    "Stichworte": "handfahrt pfeiltasten freifahrt joggen verfahren x y z schritt dauerfahrt tastatur",
+    "Antwort": "Im Feld Steuerungen gibt es Pfeile für X und Y sowie Z auf und ab. Kurz drücken fährt einen Schritt, gedrückt halten fährt dauernd, Loslassen stoppt. In der Mitte steht die Schrittweite.\n\nMit der Tastatur: Strg + Pfeiltasten für X/Y, Strg + Bild auf/ab für Z.\n\nUnter Bearbeiten und ohne verbundene Maschine sind die Pfeile gesperrt."
+  },
+  {
+    "Titel": "Pumpe einstellen: Impulsbreite und Pause",
+    "Stichworte": "pumpe kuehlung tropfen impuls impulsbreite pause dosierung dosis fluessigkeit",
+    "Antwort": "Ein und aus: runder Knopf Pumpe oben rechts.\n\nIm Feld Einrichten stellst du die Impulsbreite (wie lange die Pumpe läuft) und die Pause (Abstand bis zum nächsten Impuls) ein. Änderungen wirken auch während des Fräsens.\n\nIn der Automatik läuft die Pumpe nur beim Eintauchen und Fräsen. Die Steuerkarte taktet selbst: CNC26 deshalb über CNC26 beenden schließen, sonst kann die Pumpe weiterlaufen."
+  },
+  {
+    "Titel": "Die runden Knöpfe: Pumpe, Spindel, Licht, Enable",
+    "Stichworte": "spindel licht enable motoren treiber relais lampe gruen grau knopf",
+    "Antwort": "Grüne Lampe heißt ein, graue aus.\n\nSpindel schaltet den Fräsmotor. Licht schaltet die Beleuchtung. Enable gibt die Motortreiber frei; die Steuerkarte schaltet sie nach drei Sekunden ohne Fahrt wieder ab."
+  },
+  {
+    "Titel": "Arbeiten ohne Maschine",
+    "Stichworte": "ohne maschine labor vorbereiten verbinden grau gesperrt meldung",
+    "Antwort": "Zeichnungen laden, bearbeiten, Werte einstellen, speichern und die Bildschirmvorschau ansehen geht auch ohne Maschine.\n\nTippst du einen Maschinenknopf an, erscheint Dafür muss die Maschine verbunden sein. Speichere das Projekt und öffne es später am Laptop bei der Maschine."
+  },
+  {
+    "Titel": "Was zeigt Wege ohne Fräsen?",
+    "Stichworte": "leerfahrten wege ohne fraesen ansicht einblenden ausblenden linien angehoben",
+    "Antwort": "Die Taste oben zeigt oder verbirgt die Wege, auf denen der Fräser angehoben von einer Kontur zur nächsten fährt. Am Fräsen selbst ändert sie nichts."
+  },
+  {
+    "Titel": "Start, Pause und Abbruch beim Fräsen",
+    "Stichworte": "maschine automatik start stopp stop abbruch pause fortsetzen weiter anhalten rueckfahrt z ueberfahrt startpunkt spindel pumpe rot taste steuerungen",
+    "Antwort": "Die drei Tasten stehen unten rechts im Feld Steuerungen.\n\nStart: Ist die Taste rot, fräst ein Druck mit Spindel. Ist sie nicht rot, zeigt sie nur die Bildschirmvorschau.\n\nPause hält die Bewegung an. Die Spindel läuft weiter, die Pumpe steht. Position und Restweg werden gemerkt. Ein zweiter Druck fährt fort.\n\nAbbruch hält an, hebt Z auf Überfahrhöhe, schaltet Spindel und Pumpe aus und fährt zum roten Startpunkt zurück. Ein weiterer Druck hält auch die Rückfahrt an. Abbruch beendet auch Nullfahrt, Z-Fahrt und Werkzeugwechselfahrt.\n\nAbbruch ersetzt nicht den Netzschalter oder Stecker der Maschine."
   },
   {
     "Titel": "Wie funktioniert diese kostenlose Hilfe?",
@@ -12,7 +52,7 @@
   {
     "Titel": "Wie ändere ich die Fräsfolge?",
     "Stichworte": "fraesfolge reihenfolge frasfolge fraesreihenfolge nummer tauschen ziehen umsortieren platz",
-    "Antwort": "Klicke unten auf Fräsfolge. Halte LM auf einer Nummer, ziehe sie auf die gewünschte andere Nummer und lasse los. Quelle ist magenta, Ziel orange.\n\nInnerhalb einer Gruppe tauscht dies einzelne Konturen. Zwischen verschiedenen Gruppen werden ganze Werkstücke getauscht. Auch die Gruppenschilder Gr. 1 und Gr. 2 sind ziehbar.\n\nJede gültige Änderung wird sofort wirksam und bei einem benannten Werkstück still gespeichert. Fertig oder Escape beendet nur den Modus."
+    "Antwort": "Klicke unter Bearbeiten auf Fräsfolge. Halte LM auf einer Nummer, ziehe sie auf die gewünschte andere Nummer und lasse los. Quelle ist magenta, Ziel orange.\n\nInnerhalb einer Gruppe tauscht dies einzelne Konturen. Zwischen verschiedenen Gruppen werden ganze Werkstücke getauscht. Auch die Gruppenschilder Gr. 1 und Gr. 2 sind ziehbar.\n\nJede gültige Änderung wird sofort wirksam und bei einem benannten Werkstück still gespeichert. Fertig oder Escape beendet nur den Modus."
   },
   {
     "Titel": "Warum wird mein Tausch in der Fräsfolge angepasst?",
@@ -52,7 +92,7 @@
   {
     "Titel": "Wie vergrößere ich die Zeichnung und zeige wieder alles?",
     "Stichworte": "zoom vergroessern verkleinern mausrad scrollrad gesamtansicht einpassen alles",
-    "Antwort": "Drehe das Mausrad über der Zeichnung zum Vergrößern oder Verkleinern. Der Punkt unter der Maus bleibt beim Zoom erhalten.\n\nGesamtansicht in der unteren Bedienleiste zeigt den vollständigen Arbeitsbereich. Bei Bedarf kannst du die Ansicht mit Strg+LM oder MM verschieben. Die Millimeterkoordinaten ändern sich durch Zoom und Ansichtverschiebung nicht."
+    "Antwort": "Drehe das Mausrad über der Zeichnung zum Vergrößern oder Verkleinern. Der Punkt unter der Maus bleibt beim Zoom erhalten.\n\nGesamtansicht in der Leiste oben zeigt den vollständigen Arbeitsbereich. Bei Bedarf kannst du die Ansicht mit Strg+LM oder MM verschieben. Die Millimeterkoordinaten ändern sich durch Zoom und Ansichtverschiebung nicht."
   },
   {
     "Titel": "Wie ändere ich Richtung und Schrittweite des Scrollrads?",
@@ -67,7 +107,7 @@
   {
     "Titel": "Wie setze ich einen Haltesteg?",
     "Stichworte": "haltesteg steg halter fraesunterbrechung unterbrechen stehenlassen material abbrechen",
-    "Antwort": "Schalte Bearbeiten ein und wähle unten Haltesteg. Klicke mit LM auf die gewünschte Konturstelle. Eine grüne, weiß gefüllte Markierung zeigt den Steg. Mehrere Stege pro Kontur sind möglich.\n\nDie Breite kommt aus Einstellungen → Werkzeug. Neue Stege übernehmen die aktuelle Vorgabe, bestehende behalten ihre gespeicherte Breite. Escape beendet das Setzen.\n\nStege werden als Zusatzdaten gespeichert; die Sollkontur bleibt vollständig. Die Vorschau stellt die Unterbrechung als Überfahrt dar. Tatsächliche Z-Befehle sind noch nicht implementiert."
+    "Antwort": "Schalte Bearbeiten ein und wähle rechts Haltesteg. Klicke mit LM auf die gewünschte Konturstelle. Eine grüne, weiß gefüllte Markierung zeigt den Steg. Mehrere Stege pro Kontur sind möglich.\n\nDie Breite kommt aus Einstellungen → Werkzeug. Neue Stege übernehmen die aktuelle Vorgabe, bestehende behalten ihre gespeicherte Breite. Escape beendet das Setzen.\n\nStege werden als Zusatzdaten gespeichert; die Sollkontur bleibt vollständig. Die Vorschau stellt die Unterbrechung als Überfahrt dar. Beim Fräsen fährt Z an diesen Stellen hoch."
   },
   {
     "Titel": "Wie entferne ich einen Haltesteg?",
@@ -81,8 +121,8 @@
   },
   {
     "Titel": "Wie verlasse ich den Bearbeitungsmodus?",
-    "Stichworte": "bearbeiten modus verlassen beenden start pause stopp zeichnung escape",
-    "Antwort": "Klicke auf Zeichnung oder auf Start, Pause oder Stopp. Bearbeiten wird automatisch beendet; die gewählte Vorschaufunktion wird danach ausgeführt.\n\nBereits bestätigte Linienpunkte werden übernommen. Unfertige Kreis- und Rechteckentwürfe werden verworfen. Escape beendet ein aktives Zeichenwerkzeug und kehrt zum Auswahlmodus zurück."
+    "Stichworte": "bearbeiten beenden zurueck fraesen modus orange werkzeuge",
+    "Antwort": "Drücke unter den Werkzeugen Zurück zum Fräsen oder oben im Menü Fräsen. Auch Start, Pause oder Abbruch beenden Bearbeiten.\n\nBereits bestätigte Linienpunkte werden übernommen. Unfertige Kreis- und Rechteckentwürfe werden verworfen. Escape beendet ein aktives Zeichenwerkzeug."
   },
   {
     "Titel": "Wie zeichne ich Linie, Kreis oder Rechteck?",
@@ -121,8 +161,8 @@
   },
   {
     "Titel": "Maschinengeschwindigkeit einstellen",
-    "Stichworte": "geschwindigkeit ändern maschinen vorschub eilgang leerfahrt fräsfahrt eintauchen zustellung z hochfahrt g1 g2 g3 g4 gkw handfahrt",
-    "Antwort": "G1 Leerfahrt, G2 Fräsen XY und G3 Zustellung Z stehen unter der Vorschauleiste im Hauptfenster. Die Pfeile ändern den Timerladewert um jeweils 100. Jede Änderung speichert den betreffenden Grundwert sofort in der Registry. Neue Projekte übernehmen die Grundwerte. Gespeicherte Projekte zeigen beim Öffnen ihre eigenen Geschwindigkeiten. Das Öffnen eines Projekts ändert die Registry-Werte nicht.\n\nBei Firmware 7.2 sendet CNC26 die drei angezeigten Werte einmal beim Verbinden. Der Knopf Start spielt die Werkzeugbahn am Bildschirm ab. Ab Firmware 7.2 verwendet die Handfahrt den angezeigten Wert G1. Bei älterer Firmware gilt Einstellungen → Achsen → Tastatur: Gkw."
+    "Stichworte": "geschwindigkeit aendern maschinen vorschub eilgang leerfahrt fraesfahrt eintauchen zustellung z g1 g2 g3 schieber regler",
+    "Antwort": "Rechts im Feld Geschwindigkeiten stehen G1 Leerfahrt, G2 Fräsen XY und G3 Zustellung Z.\n\nDu kannst den Schieber ziehen, die Zahl eintippen oder die kleinen Pfeile drücken (Schritte von 100). Das geht auch während des Fräsens.\n\nDie Werte werden sofort als Grundwert gemerkt. Gespeicherte Projekte zeigen beim Öffnen ihre eigenen Werte."
   },
   {
     "Titel": "Was bedeutet Vorschautempo bei der Bildschirmvorschau?",
@@ -145,9 +185,9 @@
     "Antwort": "Der Knopf Fräserkonturen schaltet die Darstellung der Werkzeugspur aus und ein. Die Sollzeichnung und der Werkzeugkreis bleiben sichtbar.\n\nDie ursprüngliche blaue Kontur bleibt auch über dem Werkzeug sichtbar. Der Werkzeugkreis kann wie der Startknopf angeklickt werden."
   },
   {
-    "Titel": "Warum bleibt der Fräser stehen, und fährt er zum Start zurück?",
-    "Stichworte": "ende fertig fraeser stehen rueckfahrt start nullpunkt z hochfahren sicherheitshoehe",
-    "Antwort": "Nach der letzten Kontur enthält der aktuelle Fahrplan eine Leerfahrt zum Startpunkt, derzeit X = 0 und Y = 0. Erst danach endet die Vorschau. Die Rückfahrt wird bei der Optimierung berücksichtigt.\n\nDie Bildschirmvorschau sendet keine Fahrbefehle an die Maschine. Sicherheitshöhe, Frästiefe und automatisches Hochfahren der Z-Achse sind für den späteren Fräsablauf vorgesehen."
+    "Titel": "Fährt der Fräser am Ende zum Startpunkt zurück?",
+    "Stichworte": "ende fertig rueckfahrt startpunkt nullpunkt stehen bleibt zurueck",
+    "Antwort": "Ja. Nach der letzten Kontur fährt Z auf Überfahrhöhe und XY zum roten Startpunkt zurück. Beim Fräsen wird danach die Spindel ausgeschaltet."
   },
   {
     "Titel": "Warum lässt sich CNC26 in Visual Studio nicht starten?",
@@ -165,8 +205,8 @@
     "Antwort": "Lies die Meldung im Diagnosefeld. Mögliche Ursachen sind: Konturen außerhalb des Arbeitsbereichs, Werkzeugspur verletzt eine andere Kontur, Kontur zu klein für den Fräser, Berührungen/Selbstschnitte oder noch nicht unterstützte konkave Radiuskorrekturen.\n\nDie Sollzeichnung kann zur Korrektur sichtbar bleiben, obwohl keine gültige Vorschau verfügbar ist. Prüfe Geometrie, Bearbeitungsseite, Fräserdurchmesser und Arbeitsbereich. Die Hilfe bewertet die aktuelle Zeichnung nicht selbstständig."
   },
   {
-    "Titel": "Steuert CNC26 schon die Maschine und die Z-Achse?",
-    "Stichworte": "maschine maschinensteuerung usb uart bascom serial z achse rampe rueckmeldung steuerung",
-    "Antwort": "CNC26 verbindet sich über USB mit der Steuerkarte. Die Handfahrt erfolgt mit Strg + Pfeiltasten für X/Y oder Strg + Bild auf/ab für Z.\n\nStart spielt die Werkzeugbahn am Bildschirm ab. Der automatische Fräsablauf mit Zustellung, Fräsfahrt und Hochfahren der Z-Achse ist noch nicht angeschlossen. Haltesteg-Überfahrten sind in der Vorschau gekennzeichnet."
+    "Titel": "Wie fräse ich ein Teil? Schritt für Schritt",
+    "Stichworte": "ablauf anleitung schritte fraesen anfangen beginnen maschine teil blech werkstueck einrichten was tun",
+    "Antwort": "1. Datei → Projekt öffnen (oder Gerber importieren).\n2. Maschine verbinden: unten links auf die rote Anzeige klicken.\n3. Blech aufspannen.\n4. Startpunkt anfahren: mit den Pfeiltasten im Feld Steuerungen. Die aktuelle X/Y-Position ist der Startpunkt der Bahn.\n5. Eintauchen und Überfahrt prüfen.\n6. Fräser gerade so auf die Oberfläche absenken und Z-Null setzen.\n7. Impulsbreite und Pause der Pumpe einstellen.\n8. Rote Starttaste drücken. Dabei an der Maschine bleiben."
   }
 ]

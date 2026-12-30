@@ -3,6 +3,7 @@ Imports System.Text.Json
 ' Fensterzustand pro Form im eigenen CNC26-Registry-Zweig halten.
 Public NotInheritable Class FensterDaten
     Public Const REG_PFAD As String = "Software\Bork\CNC26\Fenster"
+    Friend Shared Property Zweig As String = REG_PFAD                                            ' Prüfprogramme nutzen einen eigenen Zweig.
     Private Sub New()
     End Sub
     Public Class LageDaten
@@ -13,7 +14,7 @@ Public NotInheritable Class FensterDaten
         Public Property Maximiert As Boolean
     End Class
     Public Shared Sub Laden(Fenster As Form)
-        Using Reg As RegistryKey = Registry.CurrentUser.OpenSubKey(REG_PFAD)
+        Using Reg As RegistryKey = Registry.CurrentUser.OpenSubKey(Zweig)
             Dim Inhalt As String = TryCast(Reg?.GetValue(If(Fenster.Name = "", Fenster.GetType().Name, Fenster.Name)), String)
             If String.IsNullOrWhiteSpace(Inhalt) Then Return
             Dim Lage As LageDaten = JsonSerializer.Deserialize(Of LageDaten)(Inhalt)
@@ -32,7 +33,7 @@ Public NotInheritable Class FensterDaten
         Dim Bereich As Rectangle = If(Fenster.WindowState = FormWindowState.Normal, Fenster.Bounds, Fenster.RestoreBounds)
         If Bereich.Width <= 0 OrElse Bereich.Height <= 0 Then Return
         Dim Lage As New LageDaten With {.Links = Bereich.Left, .Oben = Bereich.Top, .Breite = Bereich.Width, .Hoehe = Bereich.Height, .Maximiert = Fenster.WindowState = FormWindowState.Maximized}
-        Using Reg As RegistryKey = Registry.CurrentUser.CreateSubKey(REG_PFAD)
+        Using Reg As RegistryKey = Registry.CurrentUser.CreateSubKey(Zweig)
             Reg.SetValue(If(Fenster.Name = "", Fenster.GetType().Name, Fenster.Name), JsonSerializer.Serialize(Lage), RegistryValueKind.String)        ' Normale Fenstergröße auch bei maximiertem Fenster erhalten.
         End Using
     End Sub

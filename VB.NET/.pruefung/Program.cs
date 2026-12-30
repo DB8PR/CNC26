@@ -7,6 +7,7 @@ using CNC26.App;
 using CNC26.Core;
 class Pruefung {
  [STAThread] static int Main(string[] args) {
+  typeof(FensterDaten).GetProperty("Zweig",BindingFlags.Static|BindingFlags.NonPublic)!.SetValue(null,@"Software\Bork\CNC26\Pruefung\Fenster");
   try {
    Environment.SetEnvironmentVariable("CNC26_DATEN",Path.Combine(Path.GetTempPath(),"CNC26Pruefung")); // Echte Einstellungen in %AppData% bleiben unberührt.
    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
@@ -118,7 +119,8 @@ class Pruefung {
    Console.WriteLine("Sieben Einstellungsreiter, zugehörige Felder und gemeinsamer Datenstamm geprüft.");
   }
   using var leiste = new VorschauLeiste(); leiste.Laden(daten);
-  var start = (ToolStripButton)leiste.Items[0]; var pause = (ToolStripButton)leiste.Items[1]; var stop = (ToolStripButton)leiste.Items[2];
+  Func<string,ToolStripButton> taste = n => (ToolStripButton)typeof(VorschauLeiste).GetProperty(n,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(leiste);
+  var start = taste("StartTaste"); var pause = taste("PauseTaste"); var stop = taste("StopTaste");
   if(!start.Enabled || pause.Enabled) throw new Exception("Bereit-Zustand");
   start.PerformClick(); if(start.Enabled || !pause.Enabled) throw new Exception("Start-Zustand");
   pause.PerformClick(); if(!start.Enabled || pause.Enabled) throw new Exception("Pause-Zustand");

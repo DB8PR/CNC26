@@ -6,7 +6,31 @@ Partial Public Class Form1
     Private ReadOnly RechtsRollen As New Panel With {.Dock = DockStyle.Fill, .AutoScroll = True, .Margin = New Padding(0)}
     Private ReadOnly Rechts As New TableLayoutPanel With {.Dock = DockStyle.Top, .AutoSize = True, .ColumnCount = 1}
     Private ReadOnly Aggregate As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Anchor = AnchorStyles.Top}
+    Private ReadOnly BearbeitenRollen As New Panel With {.Dock = DockStyle.Fill, .AutoScroll = True, .Margin = New Padding(0), .Visible = False}
+    Private ReadOnly BtnZurueck As New TextTaste With {.Text = "Zurück zum Fräsen", .Dock = DockStyle.Top, .Margin = New Padding(3, 14, 3, 3)}
+    Private ReadOnly Zwischen As New List(Of Label)
     Private SchriftMass As Single
+    Private Function Zwischenzeile(Titel As String) As Label
+        Dim Zeile As New Label With {.Text = Titel, .AutoSize = True, .Margin = New Padding(6, 8, 2, 2), .Font = New Font(Font, FontStyle.Bold)}
+        Zwischen.Add(Zeile)
+        Return Zeile
+    End Function
+    Private Sub BearbeitenBauen()
+        Dim Feld As New TableLayoutPanel With {.Dock = DockStyle.Top, .AutoSize = True, .ColumnCount = 1}
+        Feld.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        Dim Kopf = KopfZeile("Bearbeiten")
+        Kopf.BackColor = Color.FromArgb(215, 105, 0) : Kopf.AutoSize = True : Kopf.Padding = New Padding(4, 3, 0, 3)      ' Andere Farbe: Betriebsart auf einen Blick.
+        Feld.Controls.Add(Kopf)
+        Feld.Controls.Add(New Label With {.Text = "Werkzeug wählen oder eine Kontur anklicken. Die Maschine wird hier nicht gefahren.", .AutoSize = True, .Margin = New Padding(6, 6, 6, 6)})
+        Feld.Controls.Add(Vorschau.Werkzeuge)
+        Feld.Controls.Add(BtnZurueck)
+        BearbeitenRollen.Controls.Add(Feld)
+        AddHandler BtnZurueck.Click, Sub() MenuSeiten(0).PerformClick()
+        AddHandler Vorschau.AnsichtBearbeiten, Sub(Aktiv)
+                                                   BearbeitenRollen.Visible = Aktiv
+                                                   RechtsRollen.Visible = Not Aktiv
+                                               End Sub
+    End Sub
     Private Sub OberflaecheBauen(Zeichenfeld As Panel)
         Aufbau.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
         Aufbau.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 430))
@@ -23,9 +47,18 @@ Partial Public Class Form1
         Rechts.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
         Rechts.Controls.Add(Aggregate)
         Rechts.Controls.Add(Kasten("Geschwindigkeiten", EinstWerte.FahrtLeiste))
-        Rechts.Controls.Add(Kasten("Einrichten", New Label With {.Text = "Pumpe", .AutoSize = True, .Margin = New Padding(6, 4, 2, 0)}, DosisLeiste, EinstWerte.ZLeiste))
+        Rechts.Controls.Add(Kasten("Einrichten", Zwischenzeile("Pumpe"), DosisLeiste, Zwischenzeile("Z-Achse"), EinstWerte.ZLeiste))
         RechtsRollen.Controls.Add(Rechts)
-        Aufbau.Controls.Add(RechtsRollen, 1, 1)
+        For Each Taste In EinstWerte.ZLeiste.Controls.OfType(Of TextTaste)()
+            Taste.Margin = New Padding(6, 12, 4, 2)
+        Next
+        For Each Hinweis In EinstWerte.ZLeiste.Controls.OfType(Of Label)()
+            Hinweis.Margin = New Padding(8, 22, 2, 0)
+        Next
+        BearbeitenBauen()
+        Dim Spalte As New Panel With {.Dock = DockStyle.Fill, .Margin = New Padding(0)}
+        Spalte.Controls.AddRange({RechtsRollen, BearbeitenRollen})
+        Aufbau.Controls.Add(Spalte, 1, 1)
         Aufbau.Controls.Add(KopfZeile("Steuerungen"), 1, 2)
         Aufbau.Controls.Add(SteuerFeld, 1, 3)
         AddHandler ClientSizeChanged, Sub() Skalieren()
@@ -80,6 +113,17 @@ Partial Public Class Form1
         For Each Teil In Aggregate.Controls.OfType(Of RundKnopf)()
             Teil.Size = New Size(Knopf, Knopf)
         Next
+        BearbeitenRollen.Font = Rechts.Font
+        For Each Zeile In Zwischen
+            Zeile.Font = New Font(Font.FontFamily, Font.Size * Mass, FontStyle.Bold)
+        Next
+        Dim Werkzeug As New Size((Breite - CInt(36 * Dpi)) \ 2, CInt(42 * Einheit))
+        For Each Eintrag In Vorschau.Werkzeuge.Items.OfType(Of ToolStripButton)()
+            Eintrag.Size = Werkzeug
+        Next
+        Vorschau.Werkzeuge.Font = Rechts.Font
+        Vorschau.Werkzeuge.ImageScalingSize = New Size(CInt(22 * Einheit), CInt(22 * Einheit))
+        BtnZurueck.Height = CInt(48 * Einheit)
         EinstWerte.LeistenMass(CSng(Einheit))
         DosisMass(CSng(Einheit))
         EinstWerte.ZLeiste.MaximumSize = New Size(Breite - CInt(36 * Dpi), 0)                          ' Feste Breite, sonst wird die Höhe zu groß berechnet.

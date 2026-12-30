@@ -218,13 +218,13 @@ static class ReferenzPruefung {
   typeof(Form1).GetMethod("VerbAnzeige",VerbIntern)!.Invoke(form,null);
   ((System.Windows.Forms.Timer)typeof(Form1).GetField("VerbTimer",VerbIntern)!.GetValue(form)!).Interval=60000;
   var start=(Button)typeof(Form1).GetField("BtnXYNull",VerbIntern)!.GetValue(form)!;
-  var stopp=(Button)typeof(Form1).GetField("BtnJustageStopp",VerbIntern)!.GetValue(form)!;
+  var stopp=(Button)typeof(Form1).GetField("BtnAbbruch",VerbIntern)!.GetValue(form)!;
   Fordern(start.Enabled&&!stopp.Enabled,"Stopp ist vor dem Nullfahrtstart aktiv");
   start.PerformClick();
   Warten(()=>port.Tx.Contains(Nullauftrag)&&stopp.Enabled);
   port.Antwort("E:1:0:0:1000:OK:\r\n");
   Fordern(!start.Enabled,"Zwischenmeldung gibt die Nullfahrt vorzeitig frei");
-  stopp.PerformClick();
+  typeof(Button).GetMethod("OnClick",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(stopp,new object[]{EventArgs.Empty});
   Warten(()=>port.Tx.Contains(Stopp));
   Fordern(!start.Enabled&&!stopp.Enabled,"Nullfahrt wird vor der STOP-Quittung freigegeben");
   port.Antwort("E:1:-300:200:1000:STOP:\r\n");

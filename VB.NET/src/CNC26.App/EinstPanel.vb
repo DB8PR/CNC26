@@ -80,6 +80,7 @@ Partial Public Class EinstPanel
             Dim Schieber As New Regler(FahrTempo.Min \ ReglerStufe, FahrTempo.Max \ ReglerStufe) With {.AccessibleName = Namen(Index)}
             ReglerZeile(FahrtLeiste, Namen(Index), Schieber, Zahl)
             GZahlen.Add(Zahl)
+            PfeilRelief.Plastisch(Zahl)
             GRegler.Add(Schieber)
             ReglerKoppeln(Schieber, Zahl)
             AddHandler Zahl.ValueChanged, AddressOf FahrtGeaendert

@@ -47,7 +47,7 @@ static class EditorPruefung {
    if(edit.Text.Replace("&","")!="Bearbeiten") throw new Exception("Bearbeiten-Menü fehlt");
    edit.PerformClick();
    var leiste=(VorschauLeiste)typeof(Form1).GetField("Vorschau",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
-   var werkzeuge=leiste.Items.OfType<ToolStripButton>().Where(k=>new[]{"Linie","Kreis","Rechteck"}.Contains(k.Text)).ToList();
+   var werkzeuge=leiste.Werkzeuge.Items.OfType<ToolStripButton>().Where(k=>new[]{"Linie","Kreis","Rechteck"}.Contains(k.Text)).ToList();
    if(werkzeuge.Count!=3 || werkzeuge.Any(k=>!k.Available)) throw new Exception("Editorwerkzeuge fehlen");
    for(int i=0;i<3;i++) {
     if(!edit.Checked)edit.PerformClick();

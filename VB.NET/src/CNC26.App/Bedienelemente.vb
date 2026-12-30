@@ -183,6 +183,35 @@ Friend NotInheritable Class ReliefRenderer
         G.SmoothingMode = Glatt
     End Sub
 End Class
+' Zahlenfelder erhalten plastische Pfeiltasten; die Funktion bleibt die von Windows.
+Friend Module PfeilRelief
+    Public Sub Plastisch(Zahl As NumericUpDown)
+        Dim Pfeile = Zahl.Controls(0), Unten As Integer                                            ' 1 = oberer, 2 = unterer Pfeil gedrückt.
+        AddHandler Pfeile.MouseDown, Sub(Sender, E)
+                                         Unten = If(E.Y < Pfeile.Height \ 2, 1, 2) : Pfeile.Invalidate()
+                                     End Sub
+        AddHandler Pfeile.MouseUp, Sub()
+                                       Unten = 0 : Pfeile.Invalidate()
+                                   End Sub
+        AddHandler Pfeile.Paint, Sub(Sender, E)
+                                     Dim G = E.Graphics, W = Pfeile.Width, H = Pfeile.Height \ 2
+                                     G.Clear(SystemColors.Window)
+                                     G.SmoothingMode = SmoothingMode.AntiAlias
+                                     For Nr = 1 To 2
+                                         Dim R As New Rectangle(1, (Nr - 1) * H + 1, W - 3, H - 2)
+                                         If R.Width < 4 OrElse R.Height < 4 Then Return
+                                         Using Pfad = Relief.Eckig(R, 3)
+                                             Relief.Woelben(G, Pfad, Color.FromArgb(214, 218, 224), Unten = Nr, 1)
+                                         End Using
+                                         Dim X = R.X + R.Width / 2.0F, Y = R.Y + R.Height / 2.0F, S = Math.Min(R.Width, R.Height * 2) * 0.22F
+                                         Dim Spitze = If(Nr = 1, -S * 0.7F, S * 0.7F)
+                                         Using Farbe As New SolidBrush(If(Zahl.Enabled, Color.FromArgb(30, 40, 60), Color.Gray))
+                                             G.FillPolygon(Farbe, {New PointF(X, Y + Spitze), New PointF(X - S, Y - Spitze), New PointF(X + S, Y - Spitze)})
+                                         End Using
+                                     Next
+                                 End Sub
+    End Sub
+End Module
 ' Runder Aggregatknopf: Name, Lampe und Zustand; alle Maße folgen der Knopfgröße.
 Friend NotInheritable Class RundKnopf
     Inherits Button

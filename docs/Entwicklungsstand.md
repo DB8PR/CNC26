@@ -2,6 +2,8 @@
 
 ## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 
+- **Feinschliff (29.12. abends):** "Leerfahrten" heißt "Wege ohne Fräsen"; Tooltips auch an gesperrten Tasten; Fensterlage wird auch nach Verschieben gemerkt, Prüfprogramme nutzen dafür einen eigenen Zweig; Hilfe aktualisiert (42 Themen). Taste "Stopp" in Einrichten entfernt (30.12.), "Abbruch" bricht auch Nullfahrt und Werkzeugwechsel ab. Offen: Target-Export-Anleitung, Laptop einrichten.
+- **Ansicht Bearbeiten (29.12.):** Werkzeuge als 3D-Tasten über der rechten Spalte, "Steuerungen" bleibt sichtbar; Menü "Zeichnung" heißt "Fräsen", Bearbeiten orange markiert; Strg+Entf löscht; Z-Werte im Raster, 3D-Pfeile an den Zahlenfeldern. Offen: Fräser-Grafik. Gesamtprüfung ohne Argument bricht schon länger bei "Reiter 2: 6 statt 4 Felder" ab.
 - **Absturz behoben (29.12.):** Loslassen der Maustaste links oder oberhalb eines Elements löste eine OverflowException im Klickfilter aus. Prüffall in der Automatikprüfung ergänzt.
 - **Plastisches Aussehen ergänzt (29.12.):** Schieber mit oranger Füllung und gewölbtem Griff, Knöpfe in "Einrichten" und Symbolleiste in 3D. Nur Darstellung; Prüfungen im letzten Durchgang alle bestanden.
 - **Plastische Tasten (29.12. abends):** 3D-Knöpfe, "Steuerungen" unten rechts auf Höhe der Diagnose, Start/Pause/Stopp nicht mehr in der Symbolleiste (Abbruch ersetzt Stopp). Automatikprüfung unzuverlässig (7 von 10; "Pause verändert Position" und "kein Ergebnis", beides schon vor dem Umbau beobachtet). An der Maschine noch nicht geprüft.

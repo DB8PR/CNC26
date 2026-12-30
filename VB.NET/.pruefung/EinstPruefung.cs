@@ -72,7 +72,7 @@ static class EinstPruefung {
    form.Show();
    Application.DoEvents();
    var eintrag=form.MainMenuStrip.Items.OfType<ToolStripMenuItem>().Single(x=>x.Text=="Einstellungen");
-   var zeichnung=form.MainMenuStrip.Items.OfType<ToolStripMenuItem>().Single(x=>x.Text=="Zeichnung");
+   var zeichnung=form.MainMenuStrip.Items.OfType<ToolStripMenuItem>().Single(x=>x.Text=="Fräsen");
    var einst=(EinstPanel)typeof(Form1).GetField("EinstWerte",Privat).GetValue(form);
    Fordern(Feld<List<NumericUpDown>>(einst,"GZahlen").All(z=>z.Visible&&z.FindForm()==form),"Zahlenfelder fehlen im Hauptfenster");
    eintrag.PerformClick();

@@ -7,7 +7,6 @@ Partial Public Class Form1
     ' XY-Nullfahrt und Bereichsermittlung werden von der Steuerkarte ausgeführt.
     Private ReadOnly BtnXYNull As New TextTaste With {.Text = "XY-Nullpunkt", .AutoSize = True, .Enabled = False}
     Private ReadOnly BtnBereich As New TextTaste With {.Text = "Verfahrbereich ermitteln", .AutoSize = True, .Enabled = False}
-    Private ReadOnly BtnJustageStopp As New TextTaste With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
     Private ReadOnly BtnBereichStopp As New TextTaste With {.Text = "Stopp", .AutoSize = True, .Enabled = False}
     Private ReadOnly BtnWerkzeug As New TextTaste With {.Text = "Werkzeugwechsel", .AutoSize = True, .Enabled = False, .UseVisualStyleBackColor = False, .FlatStyle = FlatStyle.Flat}
     Private WerkzeugTipps As ToolTip
@@ -21,7 +20,6 @@ Partial Public Class Form1
         Tipps.SetToolTip(BtnZNull, "Den Fräser auf die Werkstückoberfläche fahren. Nach Rückfrage wird hier Z-Null gesetzt und Z auf Überfahrhöhe gehoben.")
         Tipps.SetToolTip(BtnXYNull, "Fährt X und Y an die Referenzschalter und setzt den Maschinen-Nullpunkt.")
         Tipps.SetToolTip(BtnBereich, "Verwirft die alten X/Y-Messgrenzen. Führt eine neue Nullfahrt aus, misst den Bereich und speichert ihn nach der Rückkehr.")
-        Tipps.SetToolTip(BtnJustageStopp, "Bricht die laufende Nullfahrt, Grenzfahrt oder Werkzeugwechselfahrt ab.")
         Tipps.SetToolTip(BtnBereichStopp, "Bricht die laufende Bereichsmessung ab.")
         AddHandler ZBlink.Tick, Sub()
                                    If Verbindung.ZBereit Then
@@ -33,11 +31,12 @@ Partial Public Class Form1
         EinstWerte.ZLeiste.WrapContents = True
         EinstWerte.ZLeiste.Controls.AddRange({BtnZNull, TxtZNull})
         EinstWerte.ZLeiste.SetFlowBreak(TxtZNull, True)
-        EinstWerte.ZLeiste.Controls.AddRange({BtnXYNull, BtnJustageStopp, BtnWerkzeug})
+        EinstWerte.ZLeiste.Controls.AddRange({BtnXYNull, BtnWerkzeug})
         EinstWerte.BereichKnopfleiste.Controls.AddRange({BtnBereich, BtnBereichStopp})
+        TippGesperrt(EinstWerte.ZLeiste, Tipps)
+        TippGesperrt(EinstWerte.BereichKnopfleiste, Tipps)
         AddHandler BtnXYNull.Click, AddressOf ReferenzStart
         AddHandler BtnBereich.Click, AddressOf BereichStart
-        AddHandler BtnJustageStopp.Click, AddressOf JustageStoppen
         AddHandler BtnBereichStopp.Click, AddressOf JustageStoppen
         AddHandler BtnWerkzeug.Click, AddressOf WerkzeugKlick
         AddHandler BtnZNull.Click, AddressOf ZNullKlick
@@ -113,8 +112,7 @@ Partial Public Class Form1
         BtnZNull.Enabled = Frei AndAlso Not WerkzeugOben
         BtnXYNull.Enabled = BtnZNull.Enabled AndAlso HandStopp Is Nothing AndAlso If(Verbindung.Kennung?.FahrtMitF, False)
         BtnBereich.Enabled = BtnXYNull.Enabled AndAlso If(Verbindung.Kennung?.FahrtMitGw, False)
-        BtnJustageStopp.Enabled = (JustageAktiv OrElse WerkzeugFaehrt) AndAlso AutoAbbruch IsNot Nothing AndAlso Not AutoAbbruch.IsCancellationRequested
-        BtnBereichStopp.Enabled = BereichAktiv AndAlso BtnJustageStopp.Enabled
+        BtnBereichStopp.Enabled = BereichAktiv AndAlso AutoAbbruch IsNot Nothing AndAlso Not AutoAbbruch.IsCancellationRequested
         If Verbindung.ZBereit Then
             ZBlink.Stop()
             BtnZNull.BackColor = Color.ForestGreen

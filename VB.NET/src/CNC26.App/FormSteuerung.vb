@@ -42,10 +42,12 @@ Partial Public Class Form1
         AddHandler BtnLos.Click, Sub() Vorschau.StartTaste.PerformClick()
         AddHandler BtnHalt.Click, Sub() Vorschau.PauseTaste.PerformClick()
         AddHandler BtnAbbruch.Click, Sub()
-                                         If Vorschau.StopTaste.Enabled Then
+                                         If JustageAktiv OrElse WerkzeugFaehrt Then
+                                             JustageStoppen(BtnAbbruch, EventArgs.Empty)            ' Nullfahrt, Grenzfahrt oder Werkzeugwechsel.
+                                         ElseIf Vorschau.StopTaste.Enabled Then
                                              Vorschau.StopTaste.PerformClick()
                                          Else
-                                             AutoAbbrechen()                                        ' Nullfahrt, Z-Fahrt oder Werkzeugwechsel abbrechen.
+                                             AutoAbbrechen()                                        ' Z-Fahrt abbrechen.
                                          End If
                                      End Sub
         AddHandler Vorschau.StartTaste.BackColorChanged, Sub() SteuerAnzeige()
@@ -55,6 +57,7 @@ Partial Public Class Form1
             AddHandler Ziel.EnabledChanged, Sub() SteuerAnzeige()
         Next
         AddHandler MenuEdit.CheckedChanged, Sub() SteuerAnzeige()
+        TippGesperrt(SteuerFeld, KnopfTipps)
     End Sub
     ' Kurz drücken fährt einen Schritt, halten fährt dauernd; wie Strg+Pfeiltasten.
     Private Sub HandKnopf(Knopf As Button, Achse As String, Richtung As Integer, Kennung As Keys)
@@ -72,7 +75,8 @@ Partial Public Class Form1
         If IsDisposed OrElse Disposing Then Return
         BtnLos.Enabled = Vorschau.StartTaste.Enabled
         BtnHalt.Enabled = Vorschau.PauseTaste.Enabled
-        BtnAbbruch.Enabled = Vorschau.StopTaste.Enabled OrElse AutoAbbruch IsNot Nothing
+        BtnAbbruch.Enabled = If(JustageAktiv OrElse WerkzeugFaehrt, AutoAbbruch IsNot Nothing AndAlso Not AutoAbbruch.IsCancellationRequested,
+                                Vorschau.StopTaste.Enabled OrElse AutoAbbruch IsNot Nothing)
         BtnLos.Farbe = If(Vorschau.StartTaste.BackColor = Color.Firebrick, Color.FromArgb(200, 30, 30), Color.FromArgb(214, 218, 224))   ' Rot: Die Maschine fräst.
         BtnHalt.Eingerastet = Vorschau.PauseTaste.Checked
         TippSetzen(BtnLos, Vorschau.StartTaste.ToolTipText)

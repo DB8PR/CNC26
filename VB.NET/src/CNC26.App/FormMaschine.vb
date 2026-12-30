@@ -236,6 +236,21 @@ Partial Public Class Form1
     Private Sub TippSetzen(Ziel As Control, Hinweis As String)
         If KnopfTipps.GetToolTip(Ziel) <> Hinweis Then KnopfTipps.SetToolTip(Ziel, Hinweis)      ' Sonst verschwindet der Hinweis bei jedem Empfangstakt.
     End Sub
+    ' Windows zeigt an gesperrten Tasten keinen Hinweis; die Fläche darunter übernimmt ihn.
+    Private Sub TippGesperrt(Flaeche As Control, Tipps As ToolTip)
+        Dim Ziel As Control = Nothing
+        AddHandler Flaeche.MouseMove, Sub(Sender, E)
+                                          Dim Unter = Flaeche.GetChildAtPoint(E.Location)
+                                          If Unter IsNot Nothing AndAlso Unter.Enabled Then Unter = Nothing
+                                          If Unter Is Ziel Then Return
+                                          Ziel = Unter
+                                          Tipps.Hide(Flaeche)
+                                          If Ziel IsNot Nothing AndAlso Tipps.GetToolTip(Ziel) <> "" Then Tipps.Show(Tipps.GetToolTip(Ziel), Flaeche, E.X + 12, E.Y + 20, 10000)
+                                      End Sub
+        AddHandler Flaeche.MouseLeave, Sub()
+                                           Ziel = Nothing : Tipps.Hide(Flaeche)
+                                       End Sub
+    End Sub
     Private Sub SpindelAnzeige()
         Dim Wert = Verbindung.SpindelAn
         BtnSpindel.Enabled = Verbindung.IstVerbunden AndAlso Not VerbBeschaeftigt AndAlso Not Verbindung.WerkzeugOben

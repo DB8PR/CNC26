@@ -31,7 +31,7 @@ static class StegPruefung {
    Ruf(form,"ArbeitUebernehmen",linien);
    var edit=(ToolStripMenuItem)form.MainMenuStrip.Items[3];edit.PerformClick();
    var b=(ZeichenFeld)Get(form,"Bild");b.Size=new Size(1000,650);using var bm=new Bitmap(1000,650);b.DrawToBitmap(bm,b.ClientRectangle);
-   var leiste=(VorschauLeiste)Get(form,"Vorschau");var knopf=leiste.Items.OfType<ToolStripButton>().Single(x=>x.Text=="Haltesteg");
+   var leiste=(VorschauLeiste)Get(form,"Vorschau");var knopf=leiste.Werkzeuge.Items.OfType<ToolStripButton>().Single(x=>x.Text=="Haltesteg");
    if(!knopf.Available)throw new Exception("Haltestegknopf fehlt");knopf.PerformClick();
    var ort=Point.Round((PointF)Ruf(b,"Punkt",40.0,20.0));Ruf(b,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,ort.X,ort.Y,0));
    var daten=(WerkstueckDaten)Get(form,"Stand");if(daten.Stege.Count!=1 || Math.Abs(daten.Stege[0].Anteil-.125)>.002)throw new Exception("LM setzt keinen Steg");

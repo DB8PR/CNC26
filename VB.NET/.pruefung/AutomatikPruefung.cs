@@ -324,7 +324,7 @@ static class AutomatikPruefung {
   var werkzeug=Feld<Button>(form,"BtnWerkzeug");
   var spindelTaste=Feld<Button>(form,"BtnSpindel");
   var xyTaste=Feld<Button>(form,"BtnXYNull");
-  var wechselStopp=Feld<Button>(form,"BtnJustageStopp");
+  var wechselStopp=Feld<Button>(form,"BtnAbbruch");
   var wechselDaten=new Maschinendaten{SchritteX=100,SchritteY=200,SchritteZ=260};
   typeof(EinstPanel).GetField("Daten",Privat)!.SetValue(panel,wechselDaten);
   panel.ProjektFahrtSetzen(new FahrTempo{G1=59800,G2=37000,G3=36000});
@@ -355,7 +355,7 @@ static class AutomatikPruefung {
   Fordern(!port.Gesendet.Any(t=>t.StartsWith("F:"))&&!verb.ZBereit&&diagnose.Text.Contains("Wechselposition hat sich geändert"),"Geänderte Position lässt automatisches Absenken zu");
   port.StummZ=true;port.Gesendet.Clear();
   werkzeug.PerformClick();Warte(()=>wechselStopp.Enabled&&port.Gesendet.Contains("F:::7800:59800::\n"));
-  wechselStopp.PerformClick();
+  typeof(Button).GetMethod("OnClick",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(wechselStopp,new object[]{EventArgs.Empty});
   Warte(()=>werkzeug.Enabled);
   Fordern(port.Gesendet.Contains("STOP::::::\n")&&!verb.WerkzeugOben&&!verb.ZBereit,"Stopp der Werkzeugwechselfahrt wird nicht quittiert oder lässt Z-Null freigegeben");
   pumpe.PerformClick();Warte(()=>pumpe.Enabled&&port.Pumpe);

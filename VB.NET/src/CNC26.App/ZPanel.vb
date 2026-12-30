@@ -10,12 +10,15 @@ Partial Public Class EinstPanel
     Private ZGrund As New ZWerte()
     Private ZBindet As Boolean
     Private Sub ZLeisteBauen()
-        ZLeiste.Controls.Add(New Label With {.Text = "Eintauchen (mm)", .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
-        ZLeiste.Controls.Add(ZTiefe)
-        ZLeiste.SetFlowBreak(ZTiefe, True)
-        ZLeiste.Controls.Add(New Label With {.Text = "Überfahrt (mm)", .AutoSize = True, .Margin = New Padding(8, 6, 2, 0)})
-        ZLeiste.Controls.Add(ZHoehe)
-        ZLeiste.SetFlowBreak(ZHoehe, True)
+        Dim Tabelle As New TableLayoutPanel With {.AutoSize = True, .ColumnCount = 2, .Margin = New Padding(0)}
+        For Each Zeile In {("Eintauchen (mm)", ZTiefe), ("Überfahrt (mm)", ZHoehe)}
+            Tabelle.Controls.Add(New Label With {.Text = Zeile.Item1, .AutoSize = True, .Anchor = AnchorStyles.Left, .Margin = New Padding(6, 3, 16, 3)})
+            Zeile.Item2.Anchor = AnchorStyles.Left : Zeile.Item2.Margin = New Padding(0, 4, 3, 4)
+            PfeilRelief.Plastisch(Zeile.Item2)
+            Tabelle.Controls.Add(Zeile.Item2)
+        Next
+        ZLeiste.Controls.Add(Tabelle)
+        ZLeiste.SetFlowBreak(Tabelle, True)
         AddHandler ZTiefe.ValueChanged, AddressOf ZGeaendert
         AddHandler ZHoehe.ValueChanged, AddressOf ZGeaendert
     End Sub
