@@ -11,7 +11,30 @@ static class EditorPruefung {
  static Point Ort(ZeichenFeld bild,double x,double y) {var p=(PointF)Aufruf(bild,"Punkt",x,y);return Point.Round(p);}
  static void Klick(ZeichenFeld bild,Point p,MouseButtons taste=MouseButtons.Left) => Aufruf(bild,"OnMouseClick",new MouseEventArgs(taste,1,p.X,p.Y,0));
  static void Bild(ZeichenFeld bild) { using var b=new Bitmap(bild.Width,bild.Height);bild.DrawToBitmap(b,bild.ClientRectangle); }
+ // Neues Objekt mit gedrückter Maustaste; der Klick desselben Drucks darf nichts zusätzlich setzen.
+ static void ZugPruefen() {
+  using var bild=new ZeichenFeld{Size=new Size(1000,650)};
+  var arbeit=new List<GerberLinie>(); int anzahl=0;
+  bild.ArbeitNeu+=(daten)=>{arbeit=daten;anzahl++;bild.OriginalSetzen(daten);bild.Anzeigen(daten);Bild(bild);}; // Lage vor dem nächsten Ort() neu berechnen.
+  bild.EditSetzen(true); Bild(bild);
+  void Maus(string name,Point p)=>Aufruf(bild,name,new MouseEventArgs(MouseButtons.Left,1,p.X,p.Y,0));
+  void Zug(Point a,Point b){Bild(bild);Maus("OnMouseDown",a);Maus("OnMouseMove",b);Bild(bild);Maus("OnMouseClick",b);Maus("OnMouseUp",b);}
+  bild.WerkzeugWahl("Linie"); Zug(Ort(bild,10,10),Ort(bild,30,10));
+  if(anzahl!=1||arbeit.Count(l=>l.Fraesen)!=1)throw new Exception("Linie durch Ziehen fehlt");
+  Zug(Ort(bild,40,10),Ort(bild,40,30));
+  if(anzahl!=2||arbeit.Count(l=>l.Fraesen)!=2)throw new Exception("Zweite gezogene Linie fehlt oder ist verbunden");
+  bild.WerkzeugWahl("Kreis"); Zug(Ort(bild,20,15),Ort(bild,25,15));
+  if(anzahl!=3||arbeit.Count(l=>l.Fraesen)!=130)throw new Exception("Kreis durch Ziehen fehlt");
+  bild.WerkzeugWahl("Rechteck"); Zug(Ort(bild,12,12),Ort(bild,18,18));
+  if(anzahl!=4||arbeit.Count(l=>l.Fraesen)!=134)throw new Exception("Rechteck durch Ziehen fehlt");
+  Bild(bild);var a=Ort(bild,30,30);var b=Ort(bild,36,36);
+  Maus("OnMouseDown",a);Maus("OnMouseClick",a);Maus("OnMouseUp",a);
+  if(anzahl!=4)throw new Exception("Einfacher Klick erzeugt schon ein Objekt");
+  Maus("OnMouseMove",b);Maus("OnMouseDown",b);Maus("OnMouseClick",b);Maus("OnMouseUp",b);
+  if(anzahl!=5||arbeit.Count(l=>l.Fraesen)!=138)throw new Exception("Zweimal Klicken geht nicht mehr");
+ }
  public static void Pruefen() {
+  ZugPruefen();
   using var bild=new ZeichenFeld{Size=new Size(1000,650)};
   var arbeit=new List<GerberLinie>(); int anzahl=0;
   bild.ArbeitNeu+=(daten)=>{arbeit=daten;anzahl++;bild.OriginalSetzen(daten);bild.Anzeigen(daten);};

@@ -49,6 +49,9 @@ Partial Public Class EinstPanel
         Dim BtnSchliessen As New Button With {.Text = "Einstellungen schließen", .AutoSize = True}
         AddHandler BtnSchliessen.Click, Sub() RaiseEvent SchliessenWunsch()
         Knopfleiste.Controls.Add(BtnSchliessen)
+        ChkZFragen.Checked = ZFragen
+        AddHandler ChkZFragen.CheckedChanged, Sub() If ChkZFragen.Checked <> ZFragen Then ZFragen = ChkZFragen.Checked
+        Knopfleiste.Controls.Add(ChkZFragen)
         Aufbau.Controls.Add(Knopfleiste, 0, 1)
         Aufbau.Controls.Add(Meldung, 0, 2)
         Controls.Add(Aufbau)
@@ -57,6 +60,37 @@ Partial Public Class EinstPanel
         FahrtGrundLaden()
         ZGrundLaden()
         AddHandler Reiter.SelectedIndexChanged, Sub() ReiterMerken()
+    End Sub
+    Private ReadOnly ChkZFragen As New CheckBox With {.Text = "Vor dem Fräsen ohne Z-Null nach der Z-Höhe fragen", .AutoSize = True, .Margin = New Padding(16, 7, 0, 0)}
+    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Friend Property ZFragen As Boolean
+        Get
+            Return Merker("ZFragen", True)
+        End Get
+        Set(Wert As Boolean)
+            Merken("ZFragen", Wert)
+            ChkZFragen.Checked = Wert
+        End Set
+    End Property
+    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Friend Property ZNachWechsel As Boolean                                                       ' Nach einem Werkzeugwechsel wird immer gefragt.
+        Get
+            Return Merker("ZNachWechsel", False)
+        End Get
+        Set(Wert As Boolean)
+            Merken("ZNachWechsel", Wert)
+        End Set
+    End Property
+    Private Function Merker(Name As String, Ersatz As Boolean) As Boolean
+        Using Reg = Registry.CurrentUser.OpenSubKey(RegFahrt)
+            Dim Wert = Reg?.GetValue(Name)
+            Return If(TypeOf Wert Is Integer, CInt(Wert) <> 0, Ersatz)
+        End Using
+    End Function
+    Private Sub Merken(Name As String, Wert As Boolean)
+        Using Reg = Registry.CurrentUser.CreateSubKey(RegFahrt)
+            Reg.SetValue(Name, If(Wert, 1, 0), RegistryValueKind.DWord)
+        End Using
     End Sub
     Private ReadOnly GRegler As New List(Of Regler)
     Private Const ReglerStufe As Integer = 100                                                    ' Ein Schieberschritt = 100 Timerwerte.

@@ -18,6 +18,7 @@ Partial Public Class ZeichenFeld
     Private RahmenZug As Boolean, KopierAn As Boolean
     Private RahmenStart As Point, RahmenEnde As Point
     Private Ziehen As Boolean
+    Private ZugNeu As Boolean, ZugStart As Point                                                  ' Neues Objekt mit gedrückter Maustaste.
     Private ZiehStart As Punkt2
     Private Versatz As Punkt2
     Public Sub EditSetzen(Aktivieren As Boolean)
@@ -62,7 +63,7 @@ Partial Public Class ZeichenFeld
         HilfeZeigen()
     End Sub
     Private Sub HilfeZeigen()
-        Dim Text = If(Modus = "", "Auswahl: LM auf freier Fläche ziehen; markierte Konturen mit LM ziehen oder mit Strg+V platzieren. Strg+C, dann Strg+V: Kopie platzieren.", If(Modus = "Linie", "Linie: Linksklick setzt Punkte, Rechtsklick wechselt 90° / frei / 45°, Escape beendet.", Modus & ": erster Linksklick setzt " & If(Modus = "Kreis", "Mitte", "erste Ecke") & ", zweiter Linksklick übernimmt. Escape bricht ab."))
+        Dim Text = If(Modus = "", "Auswahl: LM auf freier Fläche ziehen; markierte Konturen mit LM ziehen oder mit Strg+V platzieren. Strg+C, dann Strg+V: Kopie platzieren.", If(Modus = "Linie", "Linie: Drücken, ziehen, loslassen. Oder Punkte einzeln anklicken. Rechtsklick wechselt 90° / frei / 45°, Escape beendet.", Modus & ": " & If(Modus = "Kreis", "von der Mitte", "von Ecke zu Ecke") & " ziehen und loslassen, oder zweimal klicken. Escape bricht ab."))
         If Modus = "Linie" Then Text &= " Winkel: " & {"90°", "frei", "45°"}(WinkelArt)
         RaiseEvent EditorHinweis(Text)
     End Sub
@@ -157,7 +158,7 @@ Partial Public Class ZeichenFeld
             Return True
         End If
         If Modus = "Haltesteg" Then Return True
-        If E.Button <> MouseButtons.Left OrElse Modus = "" Then Return True
+        If E.Button <> MouseButtons.Left OrElse Modus = "" OrElse ZugNeu Then Return True             ' ZugNeu: Klick gehört zum Startpunkt.
         MausP = Fang(Welt(E.Location))
         If Entwurf.Count = 0 Then
             Entwurf.Add(MausP)
@@ -192,7 +193,13 @@ Partial Public Class ZeichenFeld
         If FolgeMausDown(E) Then Return
         If Not EditAn Then Return
         Focus()
-        If Modus <> "" OrElse E.Button <> MouseButtons.Left OrElse Mass <= 0 Then Return
+        If E.Button <> MouseButtons.Left OrElse Mass <= 0 Then Return
+        If (Modus = "Linie" OrElse Modus = "Kreis" OrElse Modus = "Rechteck") AndAlso Entwurf.Count = 0 Then
+            MausP = Welt(E.Location)
+            Entwurf.Add(MausP) : ZugNeu = True : ZugStart = E.Location : Capture = True
+            Invalidate()
+        End If
+        If Modus <> "" Then Return
         RechtsLinie = -1 : KopieWiederholen = False
         Dim Teil = Treffer(E.Location)
         If Teil >= 0 Then
@@ -212,6 +219,17 @@ Partial Public Class ZeichenFeld
         MyBase.OnMouseUp(E)
         If RahmenMausUp(E) Then Return
         If FolgeMausUp(E) Then Return
+        If ZugNeu AndAlso E.Button = MouseButtons.Left Then
+            ZugNeu = False : Capture = False
+            If Math.Abs(E.X - ZugStart.X) >= 6 OrElse Math.Abs(E.Y - ZugStart.Y) >= 6 Then        ' Gezogen: Loslassen übernimmt. Sonst zweiter Klick wie bisher.
+                MausP = Fang(Welt(E.Location))
+                Dim Punkte = EntwurfPunkte()
+                If Punkte.Count > 1 Then Uebernehmen(Punkte)
+                Entwurf.Clear()
+                Invalidate()
+            End If
+            Return
+        End If
         If E.Button <> MouseButtons.Left OrElse Modus = VerschiebenModus Then Return
         If RahmenZug Then
             RahmenEnde = E.Location
@@ -316,6 +334,9 @@ Partial Public Class ZeichenFeld
         If RahmenZug AndAlso Not Capture Then
             RahmenZug = False : Invalidate()
         End If
+        If ZugNeu AndAlso Not Capture Then
+            ZugNeu = False : Entwurf.Clear() : Invalidate()
+        End If
         If Ziehen AndAlso Modus <> VerschiebenModus AndAlso Not Capture Then
             Ziehen = False : Versatz = New Punkt2(0, 0) : BildVerwerfen(False)
         End If
@@ -359,7 +380,7 @@ Partial Public Class ZeichenFeld
     End Function
     Private Sub EntwurfBeenden()
         If Modus = "Linie" AndAlso Entwurf.Count > 1 Then Uebernehmen(New List(Of Punkt2)(Entwurf))
-        Entwurf.Clear()
+        Entwurf.Clear() : ZugNeu = False
     End Sub
     Private Function EntwurfPunkte() As List(Of Punkt2)
         Dim P As New List(Of Punkt2)(Entwurf)
@@ -417,6 +438,15 @@ Partial Public Class ZeichenFeld
         Dim P = EntwurfPunkte()
         If P.Count < 2 Then Return
         GrueneSpur(Grafik, P)
+        MassZeigen(Grafik)
+    End Sub
+    ' Länge oder Größe neben dem Mauszeiger.
+    Private Sub MassZeigen(Grafik As Graphics)
+        Dim A = Entwurf.Last(), DX = Math.Abs(MausP.X - A.X), DY = Math.Abs(MausP.Y - A.Y), Lang = Abstand2(A, MausP)
+        Dim Text = If(Modus = "Kreis", $"Ø {2 * Lang:0.0} mm", If(Modus = "Rechteck", $"{DX:0.0} × {DY:0.0} mm", $"{Lang:0.0} mm"))
+        Dim Ort = Punkt(MausP.X, MausP.Y), Groesse = Grafik.MeasureString(Text, Font)
+        Grafik.FillRectangle(Brushes.White, Ort.X + 14, Ort.Y + 10, Groesse.Width, Groesse.Height)
+        Grafik.DrawString(Text, Font, Brushes.Black, Ort.X + 14, Ort.Y + 10)
     End Sub
     Private Function AuswahlRechteck() As Rectangle
         Return Rectangle.FromLTRB(Math.Min(RahmenStart.X, RahmenEnde.X), Math.Min(RahmenStart.Y, RahmenEnde.Y), Math.Max(RahmenStart.X, RahmenEnde.X), Math.Max(RahmenStart.Y, RahmenEnde.Y))

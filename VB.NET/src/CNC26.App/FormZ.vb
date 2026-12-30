@@ -45,10 +45,15 @@ Partial Public Class Form1
     End Sub
     Friend Frage As Func(Of String, String, Boolean?)                                            ' Ersetzbar für Prüfprogramme.
     ' Ja: True, Nein: False, Abbrechen oder Esc: Nothing. Vorausgewählt ist die Taste, die nichts bewegt.
-    Private Function ZFrage(Titel As String, Hinweis As String, Optional MitAbbruch As Boolean = False) As Boolean?
-        If Frage IsNot Nothing Then Return Frage(Titel, Hinweis)
+    Friend FrageHaken As Boolean                                                               ' Prüfprogramme setzen damit "nicht mehr fragen".
+    Private Function ZFrage(Titel As String, Hinweis As String, Optional MitAbbruch As Boolean = False, Optional Haken As TaskDialogVerificationCheckBox = Nothing) As Boolean?
+        If Frage IsNot Nothing Then
+            If Haken IsNot Nothing Then Haken.Checked = FrageHaken
+            Return Frage(Titel, Hinweis)
+        End If
         Dim Ja As New TaskDialogButton("Ja"), Nein As New TaskDialogButton("Nein"), Abbruch As New TaskDialogButton("Abbrechen")
         Dim Seite As New TaskDialogPage With {.Caption = "Z-Null", .Heading = Titel, .Text = Hinweis, .Icon = TaskDialogIcon.Warning, .AllowCancel = True}
+        Seite.Verification = Haken
         Seite.Buttons.Add(Ja)
         Seite.Buttons.Add(Nein)
         If MitAbbruch Then Seite.Buttons.Add(Abbruch)
@@ -68,13 +73,21 @@ Partial Public Class Form1
     Private Async Function ZNullErfragen() As Threading.Tasks.Task(Of Boolean)
         Try
             Dim Ger = Verbindung.Kennung, Faktor = EinstWerte.ZFaktor(), Hoehe = EinstWerte.ZLesen().Ueberfahrt
-            Dim Neu = ZFrage("Z-Null neu einrichten?", $"Nein: Der Fräser steht noch unverändert auf Überfahrhöhe ({Hoehe:0.0} mm). Der Fräslauf startet." & vbCrLf & "Ja: Es folgt die Frage nach der Werkstückoberfläche." & vbCrLf & "Abbrechen: Nichts passiert.", True)
-            If Neu Is Nothing Then Return False
-            If Not Neu.Value Then
+            Dim Immer = EinstWerte.ZNachWechsel, Stimmt As Boolean? = True
+            Dim Haken = If(Immer, Nothing, New TaskDialogVerificationCheckBox("Künftig nicht mehr fragen"))
+            If Immer OrElse EinstWerte.ZFragen Then
+                Stimmt = ZFrage("Stimmt die Höhenposition des Fräsers (Z) noch?", $"Ja: Der Fräser steht auf Überfahrhöhe ({Hoehe:0.0} mm). Der Fräslauf startet." & vbCrLf & "Nein: Es folgt die Frage nach der Werkstückoberfläche." & vbCrLf & "Abbrechen: Nichts passiert.", True, Haken)
+            Else
+                DiagnoseEintrag("Z-Höhe wird ohne Rückfrage angenommen (abschaltbar unter Einstellungen).")
+            End If
+            If Stimmt Is Nothing Then Return False
+            If Stimmt.Value Then
                 VerbBeschaeftigt = True : VerbAnzeige()
                 Try
                     Await Verbindung.ZNullRechnenAsync(Ger, Faktor, Hoehe)
                     DiagnoseEintrag($"Z-Null aus Überfahrhöhe {Hoehe:0.0} mm übernommen.")
+                    EinstWerte.ZNachWechsel = False
+                    If Haken IsNot Nothing AndAlso Haken.Checked Then EinstWerte.ZFragen = False
                 Finally
                     VerbBeschaeftigt = False
                     If Not IsDisposed Then VerbAnzeige()
@@ -131,6 +144,7 @@ Partial Public Class Form1
         If Not BtnWerkzeug.Enabled Then Return
         Dim Ger = Verbindung.Kennung, Wege = EinstWerte.WerkzeugWege(), Abfahrt = Verbindung.WerkzeugAbfahrt, Abbruch As New CancellationTokenSource()
         AutoAbbruch = Abbruch : VerbBeschaeftigt = True : WerkzeugFaehrt = True : ZHoeheOffen = False
+        EinstWerte.ZNachWechsel = True
         VerbAnzeige()
         Try
             Dim Faktor = EinstWerte.ZFaktor()
@@ -160,9 +174,20 @@ Partial Public Class Form1
     Private Async Sub ZGeaendert(Werte As ZWerte, HoeheGeaendert As Boolean)
         Stand.ZWerte = Werte
         ProjektMerken()
+        If Not HoeheGeaendert AndAlso AutoRegulaer Then TiefeUebernehmen(Werte)
         If Not HoeheGeaendert OrElse Not Verbindung.ZBereit Then Return
         ZHoeheOffen = True
         If Not VerbBeschaeftigt AndAlso Not HandBeschaeftigt AndAlso HandLauf Is Nothing Then Await ZFahren(False)
+    End Sub
+    ' Während des Fräsens: Die neue Tiefe gilt ab dem nächsten Bahnstück.
+    Private Sub TiefeUebernehmen(Werte As ZWerte)
+        Try
+            ZWegPruefen(Werte)
+            Verbindung.TiefeVorgeben(MaschinenVerb.ZSchritte(CDbl(Werte.Eintauchen), EinstWerte.ZFaktor()))
+            DiagnoseEintrag($"Eintauchtiefe {Werte.Eintauchen:0.0} mm gilt ab dem nächsten Bahnstück.")
+        Catch Fehler As InvalidOperationException
+            DiagnoseEintrag("Eintauchtiefe nicht übernommen: " & Fehler.Message)
+        End Try
     End Sub
     Private Sub ZWegPruefen(Werte As ZWerte)
         If Not Werte.Gueltig() Then Throw New InvalidOperationException("Ungültige Z-Werte.")
@@ -170,7 +195,7 @@ Partial Public Class Form1
     End Sub
     Private Async Function ZFahren(NullSetzen As Boolean) As Threading.Tasks.Task
         If Verbindung.WerkzeugOben OrElse VerbBeschaeftigt OrElse HandBeschaeftigt OrElse HandLauf IsNot Nothing OrElse HandStopp IsNot Nothing OrElse Not Verbindung.IstVerbunden Then Return
-        Dim Abbruch As New CancellationTokenSource()
+        Dim Abbruch As New CancellationTokenSource(), Nullen = NullSetzen
         AutoAbbruch = Abbruch : VerbBeschaeftigt = True
         VerbAnzeige()
         Try
@@ -184,6 +209,7 @@ Partial Public Class Form1
                 Await AutoAuftrag
                 NullSetzen = False
             Loop While ZHoeheOffen AndAlso Not Abbruch.IsCancellationRequested
+            If Nullen Then EinstWerte.ZNachWechsel = False
             DiagnoseEintrag("Z-Null gesetzt; Überfahrhöhe erreicht: +" & EinstWerte.ZLesen().Ueberfahrt.ToString("0.0") & " mm.")
         Catch Fehler As OperationCanceledException When Abbruch.IsCancellationRequested
             DiagnoseEintrag("Z-Fahrt abgebrochen.")

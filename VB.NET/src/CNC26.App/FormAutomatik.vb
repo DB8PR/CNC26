@@ -120,11 +120,11 @@ Partial Public Class Form1
             Dim NeuZ = If(Weg.Fraesen, Tief, Hoch)
             If NeuZ <> Z Then
                 If Weg.Fraesen AndAlso Z > Naehe AndAlso Naehe > NeuZ Then Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = Naehe, .Gang = 1, .SpindelEin = True})   ' Luftweg mit G1, ab Oberfläche G3.
-                Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = NeuZ, .Gang = If(Weg.Fraesen, 3, 1), .SpindelEin = Weg.Fraesen})
+                Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = NeuZ, .Gang = If(Weg.Fraesen, 3, 1), .SpindelEin = Weg.Fraesen, .Tief = Weg.Fraesen})
                 Z = NeuZ
             End If
             X = AutoSchritte(Weg.X2 * FaktorX) : Y = AutoSchritte(Weg.Y2 * FaktorY)
-            Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = Z, .Gang = If(Weg.Fraesen, 2, 1), .Anzeige = Index})
+            Ziele.Add(New AutoZiel With {.X = X, .Y = Y, .Z = Z, .Gang = If(Weg.Fraesen, 2, 1), .Anzeige = Index, .Tief = Weg.Fraesen})
             Index += 1
         Next
         If Index = 0 OrElse X <> 0 OrElse Y <> 0 Then Throw New InvalidOperationException("Die Bahn muss zum roten Startpunkt zurückführen.")

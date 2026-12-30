@@ -22,6 +22,7 @@ Partial Public Class Form1
         InitializeComponent()
         VerbEinrichten()
         Text = "CNC26 – Werkstückbearbeitung"
+        Icon = New Icon(GetType(Form1).Assembly.GetManifestResourceStream("CNC26.Symbol"))
         MinimumSize = New Size(960, 640)
         Size = New Size(1280, 800)
         StartPosition = FormStartPosition.CenterScreen

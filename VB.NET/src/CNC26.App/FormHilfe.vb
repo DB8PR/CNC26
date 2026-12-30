@@ -8,6 +8,7 @@ Public Class FormHilfe
     Private ReadOnly Stand As New Label With {.Dock = DockStyle.Fill, .AutoEllipsis = True}
     Public Sub New()
         Name = "CNC26_Hilfe" : Text = "CNC26 – Fragen und Antworten"
+        Icon = New Icon(GetType(FormHilfe).Assembly.GetManifestResourceStream("CNC26.HilfeSymbol"))
         Size = New Size(1000, 670) : MinimumSize = New Size(780, 500)
         StartPosition = FormStartPosition.CenterParent
         Dim Aufbau As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 4, .Padding = New Padding(10)}

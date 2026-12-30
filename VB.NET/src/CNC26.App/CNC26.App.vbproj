@@ -6,6 +6,7 @@
     <RootNamespace>CNC26.App</RootNamespace>
     <StartupObject>Sub Main</StartupObject>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Symbol\CNC26.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +22,8 @@
   <ItemGroup>
     <None Update="Hilfe\Fragen.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Hilfe\Fragen.json" LogicalName="CNC26.Hilfe" />
+    <EmbeddedResource Include="Symbol\CNC26.ico" LogicalName="CNC26.Symbol" />
+    <EmbeddedResource Include="Symbol\Hilfe.ico" LogicalName="CNC26.HilfeSymbol" />
   </ItemGroup>
 
 </Project>

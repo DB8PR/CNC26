@@ -7,7 +7,7 @@
   {
     "Titel": "Z-Null setzen: Wann und wie?",
     "Stichworte": "z null znull nullpunkt hoehe oberflaeche antasten beruehren frage ueberfahrt blech dicke",
-    "Antwort": "Z-Null ist die Werkstückoberfläche. Setze es neu nach jedem Werkzeugwechsel und bei anderer Materialdicke.\n\nFräser gerade so auf die Oberfläche stellen, Z-Null setzen drücken und mit Ja bestätigen. Z fährt danach auf die Überfahrhöhe.\n\nDrückst du Start ohne Z-Null, fragt CNC26 Z-Null neu einrichten?\nNein: Der Fräser steht noch unverändert auf Überfahrhöhe. Der Fräslauf startet sofort.\nJa: Es folgt die Frage nach der Oberfläche.\nAbbrechen: Nichts passiert."
+    "Antwort": "Z-Null ist die Werkstückoberfläche. Setze es neu nach jedem Werkzeugwechsel und bei anderer Materialdicke.\n\nFräser gerade so auf die Oberfläche stellen, Z-Null setzen drücken und mit Ja bestätigen. Z fährt danach auf die Überfahrhöhe.\n\nDrückst du Start ohne Z-Null, fragt CNC26: Stimmt die Höhenposition des Fräsers (Z) noch?\nJa: Der Fräser steht auf Überfahrhöhe. Der Fräslauf startet sofort.\nNein: Es folgt die Frage nach der Oberfläche.\nAbbrechen: Nichts passiert.\n\nKünftig nicht mehr fragen nimmt die Überfahrhöhe ohne Rückfrage an. Steht der Fräser dann in Wahrheit tiefer, taucht er zu tief ein. Wieder einschalten: unten in den Einstellungen. Nach einem Werkzeugwechsel wird immer gefragt.\n\nEintauchen lässt sich auch während des Fräsens ändern. Die neue Tiefe gilt ab dem nächsten Bahnstück."
   },
   {
     "Titel": "Wozu dient XY-Nullpunkt?",
@@ -127,7 +127,7 @@
   {
     "Titel": "Wie zeichne ich Linie, Kreis oder Rechteck?",
     "Stichworte": "zeichnen linie kreis rechteck winkel neunzig fuenfundvierzig schraeg entwurf gruen",
-    "Antwort": "Bearbeiten blendet die Zeichenwerkzeuge ein.\n\nLinie: LM setzt Anfang und weitere Eckpunkte. RM wechselt 90°, frei und 45°. Escape übernimmt bestätigte Strecken und beendet den Entwurf.\n\nKreis: Erster LM-Klick setzt die Mitte, Mausabstand bestimmt den Radius, zweiter LM-Klick bestätigt.\n\nRechteck: Zwei gegenüberliegende Ecken mit LM anklicken.\n\nLaufende Entwürfe sind grün; übernommene Sollkonturen erhalten die normale Konturfarbe."
+    "Antwort": "Bearbeiten blendet die Zeichenwerkzeuge ein.\n\nAm schnellsten: linke Maustaste drücken, ziehen, loslassen. Dabei steht die Länge oder Größe neben dem Mauszeiger.\n\nLinie: Für einen Linienzug LM für Anfang und weitere Eckpunkte klicken. RM wechselt 90°, frei und 45°. Escape übernimmt bestätigte Strecken und beendet den Entwurf.\n\nKreis: Von der Mitte nach außen ziehen, oder Mitte und Radius nacheinander klicken.\n\nRechteck: Von einer Ecke zur gegenüberliegenden ziehen, oder beide anklicken.\n\nLaufende Entwürfe sind grün; übernommene Sollkonturen erhalten die normale Konturfarbe."
   },
   {
     "Titel": "Wie wähle ich Innenfräsung, Außenfräsung oder Mittig?",

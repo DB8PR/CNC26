@@ -95,6 +95,7 @@ static class AutomatikPruefung {
   form.Close();
  }
  static bool? Lampe(Button taste)=>(bool?)taste.GetType().GetProperty("An")!.GetValue(taste);
+ sealed class Sofort : IProgress<int> { readonly Action<int> tun; public Sofort(Action<int> a){tun=a;} public void Report(int wert)=>tun(wert); }
  public static void Pruefen(string pfad){
   WindowsFormsSynchronizationContext.AutoInstall=false; // DoEvents stellt den UI-Kontext sonst ab, Await liefe auf einem Nebenthread weiter.
   SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
@@ -139,8 +140,8 @@ static class AutomatikPruefung {
   var daten=new Maschinendaten{SchritteX=100,SchritteY=200,SchritteZ=100};
   typeof(EinstPanel).GetField("Daten",Privat)!.SetValue(panel,daten);
   panel.ProjektFahrtSetzen(new FahrTempo{G1=46000,G2=47000,G3=40000});
-  start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==1&&fragen[0].Contains("neu einrichten")&&!verb.ZBereit&&start.Enabled,"Abbrechen der Z-Frage setzt Null oder fährt");
-  fragen.Clear();antworten.Enqueue(true);start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==2&&fragen[1].Contains("Werkstückoberfläche")&&!verb.ZBereit,"Neu einrichten ohne Berührung bewegt oder setzt Null");
+  start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==1&&fragen[0].Contains("Höhenposition")&&!verb.ZBereit&&start.Enabled,"Abbrechen der Z-Frage setzt Null oder fährt");
+  fragen.Clear();antworten.Enqueue(false);start.PerformClick();Application.DoEvents();Fordern(port.Gesendet.IsEmpty&&fragen.Count==2&&fragen[1].Contains("Werkstückoberfläche")&&!verb.ZBereit,"Nein ohne Berührung bewegt oder setzt Null");
   Fordern(zblink.Enabled,"Start ohne Z-Null aktiviert das Blinken nicht");
   Warte(()=>znull.BackColor==System.Drawing.Color.Firebrick);
   Warte(()=>znull.BackColor==System.Drawing.Color.RoyalBlue);
@@ -359,10 +360,35 @@ static class AutomatikPruefung {
   Warte(()=>werkzeug.Enabled);
   Fordern(port.Gesendet.Contains("STOP::::::\n")&&!verb.WerkzeugOben&&!verb.ZBereit,"Stopp der Werkzeugwechselfahrt wird nicht quittiert oder lässt Z-Null freigegeben");
   pumpe.PerformClick();Warte(()=>pumpe.Enabled&&port.Pumpe);
-  verb.ZVergessen();port.Gesendet.Clear();antworten.Enqueue(false);
+  verb.ZVergessen();port.Gesendet.Clear();antworten.Enqueue(true);
   var frageLauf=(Task<bool>)typeof(Form1).GetMethod("ZNullErfragen",Privat)!.Invoke(form,null)!;Warte(()=>frageLauf.IsCompleted);
   var flaeche=(long)typeof(MaschinenVerb).GetMethod("ZBezugLesen",Privat)!.Invoke(verb,new object[]{(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!})!;
-  Fordern(frageLauf.Result&&verb.ZBereit&&!port.Gesendet.Any(t=>t.StartsWith("F:"))&&flaeche==port.Z-(long)Math.Round((double)panel.ZLesen().Ueberfahrt*(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!),"Nein bei neu einrichten setzt Null nicht unter der Überfahrhöhe oder fährt");
+  Fordern(frageLauf.Result&&verb.ZBereit&&!port.Gesendet.Any(t=>t.StartsWith("F:"))&&flaeche==port.Z-(long)Math.Round((double)panel.ZLesen().Ueberfahrt*(double)typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!),"Ja zur Z-Höhe setzt Null nicht unter der Überfahrhöhe oder fährt");
+  // "Nicht mehr fragen" gilt ab dem nächsten Mal; nach einem Werkzeugwechsel wird trotzdem gefragt.
+  bool Erfragen(){var lauf=(Task<bool>)typeof(Form1).GetMethod("ZNullErfragen",Privat)!.Invoke(form,null)!;Warte(()=>lauf.IsCompleted);return lauf.Result;}
+  var haken=typeof(Form1).GetField("FrageHaken",Privat)!;var immer=typeof(EinstPanel).GetProperty("ZNachWechsel",Privat)!;var fragt=typeof(EinstPanel).GetProperty("ZFragen",Privat)!;
+  haken.SetValue(form,true);verb.ZVergessen();antworten.Enqueue(true);
+  Fordern(Erfragen()&&!(bool)fragt.GetValue(panel)!,"Haken 'nicht mehr fragen' wird nicht gemerkt");
+  haken.SetValue(form,false);verb.ZVergessen();fragen.Clear();
+  Fordern(Erfragen()&&fragen.Count==0&&verb.ZBereit,"Trotz Haken wird gefragt oder Null nicht übernommen");
+  immer.SetValue(panel,true);verb.ZVergessen();fragen.Clear();
+  Fordern(!Erfragen()&&fragen.Count==1&&!verb.ZBereit,"Nach Werkzeugwechsel fehlt die Rückfrage");
+  antworten.Enqueue(true);Fordern(Erfragen()&&!(bool)immer.GetValue(panel)!,"Bestätigte Höhe hebt die Pflichtfrage nicht auf");
+  fragt.SetValue(panel,true);
+  // Geänderte Eintauchtiefe: erst senkrecht nachstellen, dann die nächste Strecke.
+  var zielTyp=typeof(MaschinenVerb).Assembly.GetType("CNC26.App.AutoZiel")!;
+  var bahn=(System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(zielTyp))!;
+  void Ziel(int x,int y,int z,int gang,bool tief,int anzeige){var o=Activator.CreateInstance(zielTyp,true)!;
+   foreach(var w in new (string,object)[]{("X",x),("Y",y),("Z",z),("Gang",gang),("Tief",tief),("Anzeige",anzeige),("SpindelEin",tief)})zielTyp.GetField(w.Item1)!.SetValue(o,w.Item2);bahn.Add(o);}
+  Ziel(0,0,1000,1,false,-1);Ziel(0,0,-200,3,true,-1);Ziel(100,0,-200,2,true,0);Ziel(100,100,-200,2,true,1);Ziel(100,100,1000,1,false,-1);Ziel(0,0,1000,1,false,2);
+  var zFaktor=typeof(EinstPanel).GetMethod("ZFaktor",Privat|BindingFlags.Public)!.Invoke(panel,null)!;
+  var sofort=new Sofort(i=>{if(i==0)typeof(MaschinenVerb).GetMethod("TiefeVorgeben",Privat)!.Invoke(verb,new object[]{-300});});
+  port.Gesendet.Clear();
+  var fahrt=(Task)typeof(MaschinenVerb).GetMethod("AutoFahrenAsync",Privat)!.Invoke(verb,new object[]{verb.Kennung,bahn,zFaktor,0.0,sofort,CancellationToken.None})!;
+  Warte(()=>fahrt.IsCompleted);fahrt.GetAwaiter().GetResult();
+  var wege=port.Gesendet.Where(s=>s.StartsWith("F:")).Select(s=>string.Join(":",s.Split(':').Skip(1).Take(3))).ToList();
+  var nach=wege.IndexOf("::-100");
+  Fordern(nach>0&&wege[nach-1].StartsWith("100::")&&wege[nach+1].StartsWith(":100:")&&wege.Contains("::1300"),"Geänderte Eintauchtiefe wird nicht am Bahnstückende angefahren: "+string.Join(" | ",wege));
   Task.Run(()=>verb.TrennenAsync()).GetAwaiter().GetResult();Fordern(!verb.ZBereit,"Z-Bezug überlebt das Trennen");
   Fordern(!port.Pumpe,"Pumpe läuft nach dem Trennen weiter");
   Console.WriteLine("XYZ geprüft: Nullsetzen, 0,1-mm-Steller, G1/G2/G3, Spindelfolge, direkte Überfahrhöhe, passive Tiefe, Live-G, Projektspeicherung, Richtungsumkehr, Stopp mit Rückfahrt, Pause/Restweg, zweiter Stopp und Zeitablauf mit und ohne Bestätigung, Pumpenschaltung und Werkzeugwechsel mit einstellbaren Wegen, eingefrorener Abfahrt je Wechsel, Abbruch und neuem Z-Bezug.");

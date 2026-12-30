@@ -2,6 +2,7 @@
 
 ## Stand 29.12.2026 (Pumpentakt an der Maschine getestet, Firmware V11)
 
+- **30.12.:** Z-Frage heißt "Stimmt die Höhenposition des Fräsers (Z) noch?" (Ja fräst sofort), mit "Künftig nicht mehr fragen" (Einstellungen unten; nach Werkzeugwechsel wird immer gefragt). Eintauchtiefe wirkt während des Fräsens ab dem nächsten Bahnstück. Linie, Kreis, Rechteck auch durch Ziehen. An der Maschine noch nicht geprüft.
 - **Feinschliff (29.12. abends):** "Leerfahrten" heißt "Wege ohne Fräsen"; Tooltips auch an gesperrten Tasten; Fensterlage wird auch nach Verschieben gemerkt, Prüfprogramme nutzen dafür einen eigenen Zweig; Hilfe aktualisiert (42 Themen). Taste "Stopp" in Einrichten entfernt (30.12.), "Abbruch" bricht auch Nullfahrt und Werkzeugwechsel ab. Offen: Target-Export-Anleitung, Laptop einrichten.
 - **Ansicht Bearbeiten (29.12.):** Werkzeuge als 3D-Tasten über der rechten Spalte, "Steuerungen" bleibt sichtbar; Menü "Zeichnung" heißt "Fräsen", Bearbeiten orange markiert; Strg+Entf löscht; Z-Werte im Raster, 3D-Pfeile an den Zahlenfeldern. Offen: Fräser-Grafik. Gesamtprüfung ohne Argument bricht schon länger bei "Reiter 2: 6 statt 4 Felder" ab.
 - **Absturz behoben (29.12.):** Loslassen der Maustaste links oder oberhalb eines Elements löste eine OverflowException im Klickfilter aus. Prüffall in der Automatikprüfung ergänzt.

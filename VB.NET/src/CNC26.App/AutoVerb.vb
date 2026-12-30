@@ -10,13 +10,17 @@ Friend Enum AutoEnde
 End Enum
 Friend NotInheritable Class AutoZiel
     Public X As Integer, Y As Integer, Z As Integer, Gang As Integer, Anzeige As Integer = -1
-    Public SpindelEin As Boolean
+    Public SpindelEin As Boolean, Tief As Boolean                                              ' Tief: fährt auf Eintauchtiefe.
 End Class
 Partial Public NotInheritable Class MaschinenVerb
     Private AutoEmpfang As Boolean
     Private AutoAntwort As String
     Private TempoStand As CNC26.Core.FahrTempo
     Private AutoGang As Integer, AutoTempo As Integer
+    Private TiefeStand As Integer = Integer.MaxValue                                              ' MaxValue: Tiefe der berechneten Bahn.
+    Friend Sub TiefeVorgeben(Schritte As Integer)
+        Interlocked.Exchange(TiefeStand, Schritte)
+    End Sub
     Public Sub TempoVorgeben(Werte As CNC26.Core.FahrTempo)
         If Werte Is Nothing OrElse Not Werte.Gueltig() Then Throw New ArgumentOutOfRangeException(NameOf(Werte))
         Interlocked.Exchange(TempoStand, New CNC26.Core.FahrTempo With {.G1 = Werte.G1, .G2 = Werte.G2, .G3 = Werte.G3})
@@ -33,6 +37,7 @@ Partial Public NotInheritable Class MaschinenVerb
     End Function
     Friend Async Function AutoFahrenAsync(Ger As GerKennung, Bahn As IReadOnlyList(Of AutoZiel), FaktorZ As Double, SpindelVorlauf As Double, Anzeige As IProgress(Of Integer), Stoppen As CancellationToken) As Task(Of AutoEnde)
         If Not Double.IsFinite(SpindelVorlauf) OrElse SpindelVorlauf < 0 OrElse SpindelVorlauf > Integer.MaxValue / 1000 Then Throw New ArgumentOutOfRangeException(NameOf(SpindelVorlauf))
+        Interlocked.Exchange(TiefeStand, Integer.MaxValue)
         AutoBedienStart()
         Try
             Await Sperre.WaitAsync(Stoppen).ConfigureAwait(False)
@@ -78,7 +83,12 @@ Partial Public NotInheritable Class MaschinenVerb
                     If Not AutoAnlaufWarten(CInt(Math.Ceiling(SpindelVorlauf * 1000)), Stoppen) Then Gestoppt = True : Exit For
                 End If
                 FahrtOffen = True
-                Dim Beendet = AutoSchritt(Position, Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, Oberflaeche + Ziel.Z, Ziel.Gang, GangTempo(Ziel.Gang, CNC26.Core.FahrTempo.Ersatz), Stoppen, Bedienbar:=True, Zeitfehler:=Zeitfehler)
+                Dim Neu = Volatile.Read(TiefeStand), Beendet = True
+                Dim ZielZ = Oberflaeche + If(Ziel.Tief AndAlso Neu <> Integer.MaxValue, Neu, Ziel.Z)
+                If Ziel.Tief AndAlso Position.Z <> ZielZ AndAlso (Position.X <> Ursprung.X + Ziel.X OrElse Position.Y <> Ursprung.Y + Ziel.Y) Then
+                    Beendet = AutoSchritt(Position, Position.X, Position.Y, ZielZ, 3, GangTempo(3, CNC26.Core.FahrTempo.Ersatz), Stoppen, Bedienbar:=True, Zeitfehler:=Zeitfehler) ' Geänderte Tiefe zuerst senkrecht anfahren.
+                End If
+                If Beendet Then Beendet = AutoSchritt(Position, Ursprung.X + Ziel.X, Ursprung.Y + Ziel.Y, ZielZ, Ziel.Gang, GangTempo(Ziel.Gang, CNC26.Core.FahrTempo.Ersatz), Stoppen, Bedienbar:=True, Zeitfehler:=Zeitfehler)
                 If Zeitfehler <> "" Then Return AutoEnde.Zeitablauf
                 FahrtOffen = False
                 If Not Beendet Then Gestoppt = True : Exit For
