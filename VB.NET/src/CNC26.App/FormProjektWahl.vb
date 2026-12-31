@@ -21,7 +21,8 @@ Friend NotInheritable Class FormProjektWahl
     Private ReadOnly BtnOeffnen As New Button With {.Text = "Öffnen", .AutoSize = True, .Enabled = False}
     Private ReadOnly Verlauf As New Stack(Of String)
     Private Ordner As String = "", AuswahlNr As Integer
-    Private SortSpalte As Integer = 1, SortAb As Boolean = True
+    Private SortSpalte As Integer = 0, SortAb As Boolean = False
+    Private ReadOnly Tipp As New ToolTip
     <ComponentModel.DesignerSerializationVisibility(ComponentModel.DesignerSerializationVisibility.Hidden)>
     Public Property DateiPfad As String
     Public ReadOnly Property AktOrdner As String
@@ -86,11 +87,28 @@ Friend NotInheritable Class FormProjektWahl
         AddHandler BtnOeffnen.Click, AddressOf AuswahlOeffnen
         AddHandler Liste.ItemActivate, AddressOf AuswahlOeffnen
         AddHandler Liste.SelectedIndexChanged, AddressOf AuswahlNeu
-        AddHandler Liste.ColumnClick, Sub(Sender, E)
-                                          SortAb = If(E.Column = SortSpalte, Not SortAb, E.Column = 1)
-                                          SortSpalte = E.Column
-                                          OrdnerLaden(Ordner, False)
-                                      End Sub
+        AddHandler Liste.ColumnClick, Sub(S, E) SortWaehlen(E.Column)
+        AddHandler Liste.HandleCreated, Sub(S, E) BeginInvoke(New Action(AddressOf SortPfeil))
+        ' Gesperrte Tasten melden keine Maus, deshalb zeigt die Leiste darunter den Hinweis.
+        Tipp.SetToolTip(BtnZurueck, "Zurück zum vorherigen Ordner (Alt+Pfeil links)")
+        Tipp.SetToolTip(BtnAuf, "Eine Ordnerebene höher (Rücktaste)")
+        AddHandler PfadLeiste.MouseMove, Sub(S, E)
+                                             Dim Feld = PfadLeiste.GetChildAtPoint(E.Location)
+                                             Dim Hinweistext = If(Feld Is Nothing OrElse Feld.Enabled, "", Tipp.GetToolTip(Feld))
+                                             If Hinweistext = "" Then
+                                                 Tipp.Hide(PfadLeiste)
+                                             ElseIf CStr(PfadLeiste.Tag) <> Hinweistext Then
+                                                 Tipp.Show(Hinweistext, PfadLeiste, E.X, PfadLeiste.Height, 3000)
+                                             End If
+                                             PfadLeiste.Tag = Hinweistext
+                                         End Sub
+        KeyPreview = True
+        AddHandler KeyDown, Sub(S, E)
+                                If E.Alt AndAlso E.KeyCode = Keys.Left Then
+                                    ZurueckGehen() : E.Handled = True
+                                End If
+                            End Sub
+        SortLesen()
         AddHandler Liste.KeyDown, Sub(Sender, E)
                                       If E.KeyCode = Keys.Back Then OrdnerLaden(Directory.GetParent(Ordner)?.FullName)
                                   End Sub
@@ -184,11 +202,13 @@ Friend NotInheritable Class FormProjektWahl
             Dim Alle = FilterWahl.SelectedIndex = 1
             Dim Dateien = Ziel.EnumerateFiles().Where(Function(F) (F.Attributes And (FileAttributes.Hidden Or FileAttributes.System)) = 0 AndAlso (Alle OrElse ProjektDatei.HatProjektendung(F.Name))).ToList()
             Dim Eintraege As New List(Of ListViewItem)
-            For Each D In Sortiert(Unter)
-                Eintraege.Add(Zeile(D, True, ""))
-            Next
-            For Each F In Sortiert(Dateien)
-                Eintraege.Add(Zeile(F, False, $"{Math.Ceiling(F.Length / 1024.0):N0} KB"))
+            Dim Alles As New List(Of FileSystemInfo)(Unter)
+            Alles.AddRange(Dateien)
+            Alles.Sort(AddressOf Vergleichen)
+            If SortAb Then Alles.Reverse()
+            For Each Eintrag In Alles
+                Dim Datei = TryCast(Eintrag, FileInfo)
+                Eintraege.Add(Zeile(Eintrag, Datei Is Nothing, If(Datei Is Nothing, "", $"{Math.Ceiling(Datei.Length / 1024.0):N0} KB")))
             Next
             If Merken AndAlso Ordner <> "" AndAlso Not String.Equals(Ordner, Ziel.FullName, StringComparison.OrdinalIgnoreCase) Then
                 Verlauf.Push(Ordner) : BtnZurueck.Enabled = True
@@ -206,16 +226,77 @@ Friend NotInheritable Class FormProjektWahl
             Bild.Setzen(Nothing, "Ordner konnte nicht angezeigt werden." & vbCrLf & Fehler.Message)
         End Try
     End Sub
-    Private Function Sortiert(Of T As FileSystemInfo)(Quelle As List(Of T)) As IEnumerable(Of T)
-        Dim Wert As Func(Of T, IComparable) = Function(E)
-                                                  Select Case SortSpalte
-                                                      Case 1 : Return E.LastWriteTimeUtc
-                                                      Case 2 : Return E.Extension.ToLowerInvariant()
-                                                      Case 3 : Return If(TryCast(CObj(E), FileInfo)?.Length, 0L)
-                                                      Case Else : Return E.Name.ToLower()
-                                                  End Select
-                                              End Function
-        Return If(SortAb, Quelle.OrderByDescending(Wert), Quelle.OrderBy(Wert))
+    ' Wie im Explorer: Ordner aufsteigend oben, absteigend unten; Namen mit Zahlen natürlich geordnet.
+    Private Function Vergleichen(A As FileSystemInfo, B As FileSystemInfo) As Integer
+        Dim DateiA = TryCast(A, FileInfo), DateiB = TryCast(B, FileInfo)
+        If (DateiA Is Nothing) <> (DateiB Is Nothing) Then Return If(DateiA Is Nothing, -1, 1)
+        Dim Wert = 0
+        Select Case SortSpalte
+            Case 1 : Wert = A.LastWriteTimeUtc.CompareTo(B.LastWriteTimeUtc)
+            Case 2 : Wert = StrCmpLogicalW(A.Extension, B.Extension)
+            Case 3 : If DateiA IsNot Nothing Then Wert = DateiA.Length.CompareTo(DateiB.Length)
+        End Select
+        Return If(Wert <> 0, Wert, StrCmpLogicalW(A.Name, B.Name))
+    End Function
+    Private Sub SortWaehlen(Spalte As Integer)
+        Dim Gewaehlt = If(Liste.SelectedItems.Count = 1, Liste.SelectedItems(0).Text, "")
+        SortAb = If(Spalte = SortSpalte, Not SortAb, Spalte = 1 OrElse Spalte = 3)   ' Datum und Größe zuerst absteigend.
+        SortSpalte = Spalte
+        Using Reg = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Software\Bork\CNC26\Dateidialoge")
+            Reg.SetValue("Sortierung", $"{SortSpalte};{SortAb}")
+        End Using
+        OrdnerLaden(Ordner, False)
+        SortPfeil()
+        For Each Eintrag As ListViewItem In Liste.Items
+            If Eintrag.Text <> Gewaehlt Then Continue For
+            Eintrag.Selected = True : Eintrag.EnsureVisible()
+            Exit For
+        Next
+    End Sub
+    Private Sub SortLesen()
+        Using Reg = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software\Bork\CNC26\Dateidialoge")
+            Dim Teile = If(TryCast(Reg?.GetValue("Sortierung"), String), "").Split(";"c)
+            Dim Spalte As Integer, Ab As Boolean
+            If Teile.Length = 2 AndAlso Integer.TryParse(Teile(0), Spalte) AndAlso Boolean.TryParse(Teile(1), Ab) AndAlso Spalte >= 0 AndAlso Spalte <= 3 Then
+                SortSpalte = Spalte : SortAb = Ab
+            End If
+        End Using
+    End Sub
+    ' Kleiner Pfeil im Spaltenkopf wie im Explorer.
+    Private Sub SortPfeil()
+        If Not Liste.IsHandleCreated Then Return
+        Dim Kopf = SendMessage(Liste.Handle, &H101F, IntPtr.Zero, IntPtr.Zero)
+        For Nr = 0 To Liste.Columns.Count - 1
+            Dim Feld As New KopfInfo With {.Maske = 4UI}
+            SendMessage(Kopf, &H120B, New IntPtr(Nr), Feld)
+            Feld.Format = Feld.Format And Not &H600
+            If Nr = SortSpalte Then Feld.Format = Feld.Format Or If(SortAb, &H200, &H400)
+            SendMessage(Kopf, &H120C, New IntPtr(Nr), Feld)
+        Next
+    End Sub
+    <StructLayout(LayoutKind.Sequential)>
+    Private Structure KopfInfo
+        Public Maske As UInteger
+        Public Breite As Integer
+        Public Text As IntPtr
+        Public Bild As IntPtr
+        Public TextMax As Integer
+        Public Format As Integer
+        Public Wert As IntPtr
+        Public BildNr As Integer
+        Public Folge As Integer
+        Public Art As UInteger
+        Public Filter As IntPtr
+        Public Zustand As UInteger
+    End Structure
+    <DllImport("shlwapi.dll", CharSet:=CharSet.Unicode)>
+    Private Shared Function StrCmpLogicalW(A As String, B As String) As Integer
+    End Function
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode)>
+    Private Shared Function SendMessage(Handle As IntPtr, Meldung As Integer, W As IntPtr, L As IntPtr) As IntPtr
+    End Function
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode)>
+    Private Shared Function SendMessage(Handle As IntPtr, Meldung As Integer, W As IntPtr, ByRef L As KopfInfo) As IntPtr
     End Function
     Private Function Zeile(Eintrag As FileSystemInfo, IstOrdner As Boolean, Groesse As String) As ListViewItem
         Dim Typ As String = Nothing
