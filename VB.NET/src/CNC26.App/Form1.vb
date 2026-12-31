@@ -11,9 +11,14 @@ Partial Public Class Form1
     Private FraeserD As Double = 2
     Private ReadOnly Quelldaten As New TextBox With {.Multiline = True, .ReadOnly = True, .Dock = DockStyle.Fill, .ScrollBars = ScrollBars.Both, .WordWrap = False}
     Private ReadOnly StdDatei As New ToolStripStatusLabel("Keine Datei geladen")
-    Private ReadOnly StdVersion As New ToolStripStatusLabel("VB-Stand " & IO.File.GetLastWriteTime(Reflection.Assembly.GetExecutingAssembly().Location).ToString("dd.MM.yyyy HH:mm")) With {.BorderSides = ToolStripStatusLabelBorderSides.Left, .ToolTipText = "Zeitpunkt, zu dem dieses Programm gebaut wurde."}
+    Private ReadOnly StdVersion As New ToolStripStatusLabel("VB-Stand " & IO.File.GetLastWriteTime(ProgrammDatei()).ToString("dd.MM.yyyy HH:mm")) With {.BorderSides = ToolStripStatusLabelBorderSides.Left, .ToolTipText = "Zeitpunkt, zu dem dieses Programm gebaut wurde."}
     Private OrigDaten As Byte() = Array.Empty(Of Byte)() ' Unveränderte Quelldatei für den späteren Import erhalten.
     Private LetzOrdner As String = ""
+    ' In der Einzel-Exe hat die Baugruppe keinen Dateipfad; dann zählt die Programmdatei.
+    Private Shared Function ProgrammDatei() As String
+        Dim Ort = Reflection.Assembly.GetExecutingAssembly().Location
+        Return If(Ort = "", Environment.ProcessPath, Ort)
+    End Function
     Public Sub New()
         Me.New(New MaschinenVerb())
     End Sub
