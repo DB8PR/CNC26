@@ -62,8 +62,9 @@ Partial Public Class Form1
     End Function
     Private Sub ProjektOeffnen(Sender As Object, Ereignis As EventArgs)
         Using Dialog As New FormProjektWahl(DateiDialogDaten.OrdnerLesen("ProjektOeffnen", LetzOrdner))
-            If Dialog.ShowDialog(Me) <> DialogResult.OK Then Return
-            DateiDialogDaten.OrdnerMerken("ProjektOeffnen", Path.GetDirectoryName(Dialog.DateiPfad))
+            Dim Wahl = Dialog.ShowDialog(Me)
+            DateiDialogDaten.OrdnerMerken("ProjektOeffnen", Dialog.AktOrdner)   ' Auch nach Abbrechen merken.
+            If Wahl <> DialogResult.OK Then Return
             Try
                 If Not DateiLaden(Dialog.DateiPfad) Then Return
             Catch Fehler As Exception When TypeOf Fehler Is IOException OrElse TypeOf Fehler Is InvalidDataException OrElse TypeOf Fehler Is JsonException OrElse TypeOf Fehler Is ArgumentException OrElse TypeOf Fehler Is UnauthorizedAccessException
