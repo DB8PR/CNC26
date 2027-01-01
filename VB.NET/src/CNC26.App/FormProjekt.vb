@@ -86,7 +86,7 @@ Partial Public Class Form1
     Private Sub ProjektTitelAkt()
         Dim Pfad = If(ProjektPfad <> "", ProjektPfad, Stand.Quelle)
         Dim Name = If(Pfad = "", "Neues Werkstück", Path.GetFileName(Pfad))
-        Me.Text = "CNC26 – " & Name & If(Ungesichert, " · Projekt ungespeichert (Strg+S)", If(ProjektPfad <> "", " · Projekt gespeichert", ""))
+        Me.Text = "CNC26 – " & Name & If(Ungesichert, " · Projekt ungespeichert (Strg+S)", "")
         StdDatei.ToolTipText = Pfad
     End Sub
     Private Sub EntwurfFertig()

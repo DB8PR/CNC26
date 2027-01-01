@@ -29,7 +29,10 @@ Partial Public Class Form1
         Next
         Return Text.Append("ENDE;").Append(Ziele.Count).Append(vbCrLf).ToString()
     End Function
+    Private SendenLaeuft As Boolean
     Private Async Sub AuftragSenden(Sender As Object, E As EventArgs)
+        If SendenLaeuft Then Return
+        SendenLaeuft = True
         Try
             EntwurfFertig()
             Dim Name = If(ProjektPfad = "", "Auftrag", Path.GetFileNameWithoutExtension(ProjektPfad))
@@ -38,8 +41,15 @@ Partial Public Class Form1
             Using Schluessel = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(REG_DISPLAY)
                 Alt = If(TryCast(Schluessel?.GetValue("Adresse"), String), "")
             End Using
-            Dim Adresse = Microsoft.VisualBasic.Interaction.InputBox("Adresse des Displays. Sie steht im Display unten, nachdem das WLAN verbunden ist, zum Beispiel 192.168.178.45", "An CNC Maschine senden", Alt).Trim()
-            If Adresse = "" Then Return
+            StdDatei.Text = "Suche das Display …"
+            Dim Funde = Await Task.Run(Function() DisplaySuche.Suchen(Alt))
+            If IsDisposed Then Return
+            Dim Displays = Funde.Where(Function(F) F.IstDisplay).ToList()
+            Dim Adresse = If(Displays.Count = 1, Displays(0).Adresse, DisplaySuche.Waehlen(Me, Funde, Alt))
+            If Adresse = "" Then
+                StdDatei.Text = "Auftrag nicht gesendet"
+                Return
+            End If
             If Adresse.StartsWith("http://", StringComparison.OrdinalIgnoreCase) Then Adresse = Adresse.Substring(7)
             Adresse = Adresse.TrimEnd("/"c)
             StdDatei.Text = "Sende an " & Adresse & " …"
@@ -58,6 +68,8 @@ Partial Public Class Form1
             If IsDisposed Then Return
             StdDatei.Text = "Auftrag nicht gesendet"
             MessageBox.Show(Me, "Der Auftrag wurde nicht gesendet." & vbCrLf & Fehler.Message, "An CNC Maschine senden", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Finally
+            SendenLaeuft = False
         End Try
     End Sub
 End Class

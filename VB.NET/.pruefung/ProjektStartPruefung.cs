@@ -33,7 +33,7 @@ static class ProjektStartPruefung {
    if(dialoge!=0 || File.Exists(projekt))throw new Exception("Dialog während unbenannter Bearbeitung");
    Aufruf(form,"ManuellSpeichern",false);
    Aufruf(form,"ArbeitUebernehmen",kopie);Aufruf(form,"ManuellSpeichern",false);
-   if(dialoge!=1 || !File.Exists(projekt) || File.ReadAllText(start)!=projekt || (bool)Lesen(form,"Ungesichert") || !form.Text.Contains(Path.GetFileName(projekt)) || !form.Text.Contains("Projekt gespeichert"))throw new Exception("Projektname, Speicherstatus oder Startpfad fehlt");
+   if(dialoge!=1 || !File.Exists(projekt) || File.ReadAllText(start)!=projekt || (bool)Lesen(form,"Ungesichert") || !form.Text.Contains(Path.GetFileName(projekt)) || form.Text.Contains("gespeichert"))throw new Exception("Projektname, Speicherstatus oder Startpfad fehlt");
   }
   var hash=ProjektDatei.DateiHash(projekt);
   using(var neu=new Form1()) {

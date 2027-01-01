@@ -212,6 +212,6 @@
   {
     "Titel": "An CNC Maschine senden: Auftrag an das Display",
     "Stichworte": "senden display wlan auftrag cncjob maschine uebertragen adresse",
-    "Antwort": "Datei → An CNC Maschine senden (oder die Taste über der Zeichnung). CNC26 rechnet die Fahrwege aus und schickt den Auftrag über WLAN an das Display.\n\nVorher am Display einmal das WLAN einrichten: Taste WLAN, Netz antippen, Passwort eingeben. Die Adresse steht danach unten im Display. CNC26 fragt sie ab und merkt sie sich.\n\nNach Änderungen an der Zeichnung den Auftrag erneut senden. Ein gleichnamiger Auftrag auf dem Display wird ersetzt."
+    "Antwort": "Datei → An CNC Maschine senden (oder die Taste über der Zeichnung). CNC26 rechnet die Fahrwege aus und schickt den Auftrag über WLAN an das Display.\n\nVorher am Display einmal das WLAN einrichten: Taste WLAN, Netz antippen, Passwort eingeben. CNC26 sucht das Display dann selbst im Heimnetz und merkt sich die Adresse. Nur wenn es nicht gefunden wird, erscheint eine Liste der Geräte im Netz; dort kann auch die Adresse eingetippt werden, die unten im Display steht.\n\nNach Änderungen an der Zeichnung den Auftrag erneut senden. Ein gleichnamiger Auftrag auf dem Display wird ersetzt."
   }
 ]
