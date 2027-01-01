@@ -208,5 +208,10 @@
     "Titel": "Wie fräse ich ein Teil? Schritt für Schritt",
     "Stichworte": "ablauf anleitung schritte fraesen anfangen beginnen maschine teil blech werkstueck einrichten was tun",
     "Antwort": "1. Datei → Projekt öffnen (oder Gerber importieren).\n2. Maschine verbinden: unten links auf die rote Anzeige klicken.\n3. Blech aufspannen.\n4. Startpunkt anfahren: mit den Pfeiltasten im Feld Steuerungen. Die aktuelle X/Y-Position ist der Startpunkt der Bahn.\n5. Eintauchen und Überfahrt prüfen.\n6. Fräser gerade so auf die Oberfläche absenken und Z-Null setzen.\n7. Impulsbreite und Pause der Pumpe einstellen.\n8. Rote Starttaste drücken. Dabei an der Maschine bleiben."
+  },
+  {
+    "Titel": "An CNC Maschine senden: Auftrag an das Display",
+    "Stichworte": "senden display wlan auftrag cncjob maschine uebertragen adresse",
+    "Antwort": "Datei → An CNC Maschine senden (oder die Taste über der Zeichnung). CNC26 rechnet die Fahrwege aus und schickt den Auftrag über WLAN an das Display.\n\nVorher am Display einmal das WLAN einrichten: Taste WLAN, Netz antippen, Passwort eingeben. Die Adresse steht danach unten im Display. CNC26 fragt sie ab und merkt sie sich.\n\nNach Änderungen an der Zeichnung den Auftrag erneut senden. Ein gleichnamiger Auftrag auf dem Display wird ersetzt."
   }
 ]

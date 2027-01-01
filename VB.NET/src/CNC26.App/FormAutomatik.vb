@@ -103,7 +103,7 @@ Partial Public Class Form1
         End Try
         If ZHoeheOffen AndAlso AutoFreigabe AndAlso Not IsDisposed Then Await ZFahren(False)
     End Sub
-    Private Function AutoBahn(Optional OhneBezug As Boolean = False) As List(Of AutoZiel)
+    Private Function AutoBahn(Optional OhneBezug As Boolean = False, Optional YNeu As Boolean = False) As List(Of AutoZiel)
         Dim Achsen = EinstWerte.AchsWerte()
         If Not Double.IsFinite(Achsen.X) OrElse Not Double.IsFinite(Achsen.Y) OrElse Achsen.X <= 0 OrElse Achsen.Y <= 0 Then Throw New InvalidOperationException("X und Y in Schritte/mm eintragen.")
         Dim FaktorZ = EinstWerte.ZFaktor(), Werte = EinstWerte.ZLesen()
@@ -111,7 +111,7 @@ Partial Public Class Form1
         If Not OhneBezug Then Verbindung.ZBezugLesen(FaktorZ)
         Dim Hoch = MaschinenVerb.ZSchritte(CDbl(Werte.Ueberfahrt), FaktorZ), Tief = MaschinenVerb.ZSchritte(CDbl(Werte.Eintauchen), FaktorZ)
         Dim Naehe = MaschinenVerb.ZSchritte(0.5, FaktorZ)                                         ' 0,5 mm über der Oberfläche endet die schnelle Anfahrt.
-        Dim UmkehrY = Achsen.UmkehrY Xor If(Verbindung.Kennung?.Y0zuFahrt, False)
+        Dim UmkehrY = Achsen.UmkehrY Xor If(Verbindung.Kennung?.Y0zuFahrt, YNeu)
         Dim FaktorX = If(Achsen.UmkehrX, -Achsen.X, Achsen.X), FaktorY = If(UmkehrY, -Achsen.Y, Achsen.Y)
         Dim Ziele As New List(Of AutoZiel) From {New AutoZiel With {.Z = Hoch, .Gang = 1}}
         Dim X As Integer, Y As Integer, Z = Hoch, Index As Integer

@@ -41,6 +41,7 @@ Partial Public Class Form1
         MenuDatei.DropDownItems.Add("Projekt öffnen …", Nothing, AddressOf ProjektOeffnen)
         MenuDatei.DropDownItems.Add(New ToolStripMenuItem("Projekt speichern …", Nothing, Sub() ManuellSpeichern()) With {.ShortcutKeys = Keys.Control Or Keys.S, .ToolTipText = "Speichert das Werkstück. Beim ersten Speichern wählst du Name und Ordner für die .cncdb-Datei."})
         MenuDatei.DropDownItems.Add(New ToolStripMenuItem("Projekt speichern unter …", Nothing, Sub() ManuellSpeichern(True)) With {.ToolTipText = "Speichert eine neue Projektdatei. Für ältere .cnc26-Projekte wird .cncdb vorgeschlagen."})
+        SendenEinrichten(MenuDatei)
         Dim MenuMasch As New ToolStripMenuItem("&Maschine")
         MenuMasch.DropDown.ShowItemToolTips = True
         MenuMasch.DropDownItems.Add(MenuVerb)

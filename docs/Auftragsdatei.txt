@@ -1,0 +1,98 @@
+﻿CNC26 AUFTRAGSDATEI  -  Format 2 vom 01.01.2027 (CNC26 erzeugt es, das Display liest es; Abfahren noch offen)
+
+Zweck: CNC26 rechnet die Zeichnung am PC in Fahrziele um. Das Display arbeitet
+sie nur noch Zeile für Zeile ab. Eine Textdatei, Endung .cncjob, Felder mit ";".
+
+
+1. BEISPIEL: Rechteck 20 x 10 mm, 2 mm tief, Start an einer Ecke
+
+   CNC26;AUFTRAG;2
+   NAME;Rechteck 20x10
+   SCHRITTE;266.2;266.3;266
+   TEMPO;60100;29600;16500
+   PUMPE;20;3000
+   ANLAUF;0
+   Z;0;0;798;1;-
+   Z;0;0;133;1;S
+   Z;0;0;-532;3;ST
+   Z;5324;0;-532;2;T
+   Z;5324;2663;-532;2;T
+   Z;0;2663;-532;2;T
+   Z;0;0;-532;2;T
+   Z;0;0;798;1;-
+   ENDE;8
+
+
+2. KOPFZEILEN
+
+   CNC26;AUFTRAG;2        Kennung und Version des Formats
+   NAME;Text              Anzeige auf dem Display
+   SCHRITTE;X;Y;Z         Schritte je mm, für die Anzeige in mm
+   TEMPO;G1;G2;G3         Timerladewerte: G1 Leerfahrt, G2 Fräsen, G3 Eintauchen
+   PUMPE;Impuls;Pause     beides in ms
+   ANLAUF;ms              Wartezeit nach "Spindel ein"
+   ENDE;Anzahl            Anzahl der Z-Zeilen; fehlt sie, ist die Datei unvollständig
+
+
+3. ZIELZEILE:  Z;X;Y;Z;Gang;Merker
+
+   X, Y    Schritte ab dem Startpunkt (nicht ab der vorherigen Zeile)
+   Z       Schritte ab der Werkstückoberfläche, plus = nach oben
+   Gang    1, 2 oder 3, siehe TEMPO
+   Merker  S = Spindel muss laufen
+           T = Frästiefe; kann am Display verstellt werden
+           - = keiner
+
+   Die Richtungsumkehr der Achsen ist schon eingerechnet, Y wie ab Firmware 7.4.
+
+
+4. SO ARBEITET DAS DISPLAY EINE ZEILE AB
+
+   a) Steht S und die Spindel läuft noch nicht: SPINDEL:1:::::  senden,
+      Bestätigung abwarten, ANLAUF warten.
+   b) Pumpe: bei Gang 2 und 3 ein, bei Gang 1 aus.
+      PUMPE:1:20:3000:::   bzw.   PUMPE:0:20:3000:::
+   c) Unterschied zur letzten Position senden:  F:dX:dY:dZ:Tempo::
+      (Achsen ohne Bewegung bleiben leer)
+   d) Auf  E:1:X:Y:Z:OK:  warten. Position prüfen und anzeigen.
+   e) Erst dann die nächste Zeile.
+
+   Start:   Position mit POS? lesen; sie ist der Startpunkt.
+   Ende:    Spindel aus, Pumpe aus.
+   Stopp:   STOP, dann Z hoch, Spindel aus, Pumpe aus, zurück zum Startpunkt.
+   Fehler:  Keine oder falsche Antwort: STOP, Spindel aus, Pumpe aus, melden.
+
+
+5. NOCH ZU KLÄREN
+
+   - Wie kommt die Datei aufs Display (CNC26 sendet, oder Webseite am Display)?
+   - XY-Nullpunkt und Z-Null: Bedienung am Display.
+   - Meldet die Karte während einer langen Fahrt ihre Position? Sonst springt
+     die Anzeige erst am Ende eines Abschnitts.
+
+6. DIE 6 FAHRTASTEN AM DISPLAY:  X+  X-  Y+  Y-  Z+  Z-
+
+   Sie gehören nicht zur Auftragsdatei, sondern zur Bedienung (wie in CNC26).
+   Nur im Stillstand, während eines Auftrags gesperrt.
+
+   Kurz tippen (unter 200 ms): ein Schritt, beim Loslassen gesendet
+      F:Schritte:::Tempo::          (Y im 3., Z im 4. Feld; minus = Gegenrichtung)
+
+   Halten (ab 200 ms): Dauerfahrt
+      a) POS?  Stillstand bestätigen lassen
+      b) ein F-Telegramm mit G1 und einer Startstrecke:
+         mindestens 256 Schritte und zweimal die Rampe plus 1;
+         Rampe = (G1 - 46000) / 25, aufgerundet
+      c) alle 25 ms  DL  senden, solange die Taste gedrückt ist
+      d) beim Loslassen  BR  (bremsen); geht das nicht:  STOP
+
+   Bleibt DL aus (Display hängt), läuft nur noch die Reststrecke mit
+   Bremsrampe aus. Bei G1 = 60100 sind das höchstens etwa 1130 Schritte (4 mm).
+
+   Die Richtung am Display wie in CNC26 einstellen (bei dir ist Y umgekehrt).
+
+
+SENDEN UEBER WLAN
+
+CNC26 sendet den Dateiinhalt als POST an http://<Display>/auftrag (text/plain). Das Display
+speichert ihn unter dem Namen aus NAME; auf der SD-Karte und antwortet mit "OK Name".
